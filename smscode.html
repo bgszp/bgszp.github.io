@@ -558,30 +558,25 @@
 
         async function eksekusiResend(index) {
             const item = daftarOrderan[index];
-            try {
-                showToast("Meminta Resend...");
-                const res = await apiSMSCode('orders/resend', 'POST', { id: item.order_id });
-                
-                // FIX: Selama HTTP 200 OK dan server tidak secara eksplisit menolak (resent === false), anggap berhasil
-                if (res && res.data && res.data.resent === false) {
-                    showToast("Platform tidak mendukung resend.");
-                    return;
-                }
+            const targetKe = (item.resend_count || 0) + 2;
+            showToast(`Menunggu OTP ke-${targetKe}...`);
 
-                showToast("Resend Berhasil Diminta!");
-                printLog(`🔁 Permintaan Resend untuk ${item.phone} terkirim.`);
-                
-                item.last_otp = item.otp; 
-                item.status = "pending";
-                item.otp = "";
-                item.waktu_dibuat = Date.now(); 
-                item.resend_count = (item.resend_count || 0) + 1; 
-                
-                renderUILayout();
-                simpanDaftarOrderanKeLokal();
-            } catch (e) { 
-                alert("Gagal Resend: " + e.message); 
+            // Tetap kirim perintah resend ke server, tapi jangan blokir reset UI meskipun server membalas resent: false
+            try {
+                await apiSMSCode('orders/resend', 'POST', { id: item.order_id });
+                printLog(`🔁 Permintaan OTP ke-${targetKe} untuk ${item.phone} dikirim.`);
+            } catch (e) {
+                printLog(`🔁 Mode tunggu OTP ke-${targetKe} aktif (${item.phone}).`);
             }
+
+            item.last_otp = item.otp;
+            item.status = "pending";
+            item.otp = "";
+            item.waktu_dibuat = Date.now();
+            item.resend_count = (item.resend_count || 0) + 1;
+
+            renderUILayout();
+            simpanDaftarOrderanKeLokal();
         }
 
         async function eksekusiSelesai(index) {
@@ -589,6 +584,7 @@
             try {
                 await apiSMSCode(`orders/finish`, 'POST', { id: item.order_id });
                 item.status = "completed"; 
+                if (!item.otp && item.last_otp) item.otp = item.last_otp;
                 renderUILayout(); simpanDaftarOrderanKeLokal(); ambilSaldoLive(); 
                 showToast("Berhasil Diselesaikan!"); 
                 printLog(`✅ Pesanan ${item.phone} diselesaikan sepenuhnya.`);
@@ -627,12 +623,12 @@
                     let otpCode = orderData?.otp_code || orderData?.otp_message || orderData?.sms || "";
 
                     // Abaikan OTP lama jika sedang menunggu OTP resend
-                    if (i.resend_count > 0 && i.last_otp && otpCode === i.last_otp) {
+                    if (i.status === "pending" && i.resend_count > 0 && i.last_otp && otpCode === i.last_otp) {
                         otpCode = ""; 
                         stat = "PENDING"; 
                     }
 
-                    // 2. HYBRID FALLBACK: Jika KV masih PENDING/OTP lama pada antrian teratas, cek langsung API setiap 4 detik (tanpa jeda propagasi KV)
+                    // 2. HYBRID FALLBACK: Cek langsung ke API setiap 4 detik jika antrian teratas masih menunggu
                     if (isTopPending && !otpCode && stat === "PENDING" && siklusCek % 2 === 0) {
                         try {
                             const apiRes = await apiSMSCode(`orders/${i.order_id}`, 'GET');
@@ -658,9 +654,15 @@
                         }
                     } else if (stat === "OTP_RECEIVED" || stat === "RECEIVED" || otpCode) {
                         if (i.status === "pending" || (otpCode && i.otp !== otpCode)) {
+                            // Jika OTP baru masuk otomatis tanpa sempat klik tombol Kirim Ulang, tetap hitung sebagai OTP berikutnya
+                            if (i.status !== "pending" && otpCode && i.otp && i.otp !== otpCode) {
+                                i.resend_count = (i.resend_count || 0) + 1;
+                            }
                             i.status = "received"; i.otp = otpCode; 
+                            let urutan = (i.resend_count || 0) + 1;
                             putarSuaraNotifKeras(); munculkanPopupNative(i.phone, i.otp, i.layanan);
-                            renderUILayout(); simpanDaftarOrderanKeLokal(); printLog(`🎉 OTP MASUK (${i.otp})!`);
+                            renderUILayout(); simpanDaftarOrderanKeLokal(); 
+                            printLog(`🎉 OTP${urutan > 1 ? ' ke-' + urutan : ''} MASUK (${i.otp})!`);
                         }
                     } else if (stat === "CANCELED" || stat === "CANCELLED" || stat === "EXPIRED" || stat === "REFUNDED") {
                         i.status = "cancelled"; renderUILayout(); simpanDaftarOrderanKeLokal(); ambilSaldoLive();
@@ -691,14 +693,23 @@
                     labelBatas = "20m";
                 }
                 
-                if (item.status === "pending" && sec >= batasWaktu) { 
-                    item.status = "cancelled"; 
+                // Cek batas waktu otomatis
+                let waktuBerjalanBatas = (item.resend_count > 0) ? globalSec : sec;
+                if (item.status === "pending" && waktuBerjalanBatas >= batasWaktu) { 
                     flagSimpan = true; 
-                    apiSMSCode(`orders/cancel`, 'POST', { id: item.order_id })
-                        .then(() => ambilSaldoLive())
-                        .catch(e=>console.log(e));
-                    printLog(`⏰ Pesanan ${item.phone} dibatalkan otomatis (${labelBatas}).`);
-                    return; 
+                    if (item.resend_count > 0 && item.last_otp) {
+                        item.status = "completed";
+                        item.otp = item.last_otp;
+                        apiSMSCode(`orders/finish`, 'POST', { id: item.order_id }).catch(e=>console.log(e));
+                        printLog(`⏰ Batas 20m habis, pesanan ${item.phone} disimpan ke riwayat.`);
+                    } else {
+                        item.status = "cancelled"; 
+                        apiSMSCode(`orders/cancel`, 'POST', { id: item.order_id })
+                            .then(() => ambilSaldoLive())
+                            .catch(e=>console.log(e));
+                        printLog(`⏰ Pesanan ${item.phone} dibatalkan otomatis (${labelBatas}).`);
+                        return; 
+                    }
                 }
                 
                 if (item.status === "cancelled") return; 
@@ -736,10 +747,8 @@
                 let s = sisaTotal % 60;
                 let globalTimeStr = `${m}:${s.toString().padStart(2, '0')}`;
 
-                let baseText = "⚡ Cek OTP";
-                if (item.resend_count > 0) {
-                    baseText = `⚡ Cek OTP ke-${item.resend_count + 1}`;
-                }
+                let otpUrutan = (item.resend_count || 0) + 1;
+                let baseText = otpUrutan > 1 ? `⚡ Cek OTP ke-${otpUrutan}` : "⚡ Cek OTP";
                 
                 let textStat = countAktif === 1 ? `${baseText}... (${sec}s)` : `⏸ Antri... (${sec}s)`; 
                 let colStat = countAktif === 1 ? "#ffb86c" : "#6272a4"; 
@@ -749,11 +758,13 @@
                 let classSalin = countAktif === 1 ? "btn-copy-static" : "btn-copy-static btn-copy-queue";
 
                 if (item.status === "received") { 
-                    textStat = `🎉 Menunggu Tindakan (Aktif)`; colStat = "#50fa7b"; 
+                    textStat = otpUrutan > 1 ? `🎉 OTP ke-${otpUrutan} Masuk (Aktif)` : `🎉 Menunggu Tindakan (Aktif)`; 
+                    colStat = "#50fa7b"; 
+                    let labelKodeOtp = otpUrutan > 1 ? `KodeOTP (ke-${otpUrutan}):` : `KodeOTP:`;
                     kotakOtp = `
                     <div class="box-copy-statik otp-masuk">
                         <div>
-                            <div style="font-size:9px; color:#50fa7b; font-weight:bold;">KodeOTP:</div>
+                            <div style="font-size:9px; color:#50fa7b; font-weight:bold;">${labelKodeOtp}</div>
                             <div style="font-size:18px; font-weight:bold; color:#50fa7b;">${item.otp}</div>
                         </div>
                         <button onclick="salinTeksToast('${item.otp}')" class="btn-copy-static btn-green"><i class="fa-regular fa-copy"></i> SalinOTP</button>
@@ -812,7 +823,7 @@
         // --- FUNGSI PEMBANTU (HELPERS) ---
         function simpanDaftarOrderanKeLokal() { localStorage.setItem("daftar_orderan_srv2_shopee", JSON.stringify(daftarOrderan)); }
         function hapusSemuaRiwayatBawah() { daftarOrderan = daftarOrderan.filter(i => i.status !== "completed" && i.status !== "history_received"); renderUILayout(); simpanDaftarOrderanKeLokal(); showToast("Riwayat Selesai Dibersihkan!"); }
-        function mesinWaktuTerpusat() { if (daftarOrderan.some(i => i.status === "pending")) renderUILayout(); }
+        function mesinWaktuTerpusat() { if (daftarOrderan.some(i => i.status === "pending" || i.status === "received")) renderUILayout(); }
         function printLog(t) { const consoleBox = document.getElementById("miniConsoleLog"); consoleBox.innerHTML += `<br>└> ${t}`; consoleBox.scrollTop = consoleBox.scrollHeight; }
         function showToast(m) { const t = document.getElementById('toastNotif'); t.innerText = m; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 1500); }
         function salinTeksToast(txt) { navigator.clipboard.writeText(txt); showToast("Disalin!"); }
