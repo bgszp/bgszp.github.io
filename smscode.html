@@ -140,7 +140,7 @@
         </div>
 
         <div id="miniConsoleLog" style="margin-top: 12px; padding: 8px; background: var(--bg-main); border-radius: 6px; font-family: monospace; font-size: 10px; color: var(--accent-green); border: 1px solid var(--border-color); word-break: break-all; max-height: 100px; overflow-y: auto;">
-            └> Sistem Webhook & Dynamic Country Diinisialisasi.
+            └> Sistem Webhook Hybrid & Anti-Cache Aktif.
         </div>
     </div>
     
@@ -170,7 +170,7 @@
 
             let targetUrl = `${WORKER_URL}/v1/${endpoint}`;
             if (method === "GET") { 
-                targetUrl += (targetUrl.includes('?') ? '&' : '?') + `nocache=${Date.now()}`; 
+                targetUrl += (targetUrl.includes('?') ? '&' : '?') + `nocache=${Date.now()}&_r=${Math.random()}`; 
             }
             
             let headers = { "Authorization": `Bearer ${token.trim()}`, "Content-Type": "application/json", "Accept": "application/json" };
@@ -561,22 +561,27 @@
             try {
                 showToast("Meminta Resend...");
                 const res = await apiSMSCode('orders/resend', 'POST', { id: item.order_id });
-                if(res.data && res.data.resent) {
-                    showToast("Resend Berhasil Diminta!");
-                    printLog(`🔁 Permintaan Resend untuk ${item.phone} terkirim.`);
-                    
-                    item.last_otp = item.otp; 
-                    item.status = "pending";
-                    item.otp = "";
-                    item.waktu_dibuat = Date.now(); 
-                    item.resend_count = (item.resend_count || 0) + 1; 
-                    
-                    renderUILayout();
-                    simpanDaftarOrderanKeLokal();
-                } else {
+                
+                // FIX: Selama HTTP 200 OK dan server tidak secara eksplisit menolak (resent === false), anggap berhasil
+                if (res && res.data && res.data.resent === false) {
                     showToast("Platform tidak mendukung resend.");
+                    return;
                 }
-            } catch (e) { alert("Gagal Resend: " + e.message); }
+
+                showToast("Resend Berhasil Diminta!");
+                printLog(`🔁 Permintaan Resend untuk ${item.phone} terkirim.`);
+                
+                item.last_otp = item.otp; 
+                item.status = "pending";
+                item.otp = "";
+                item.waktu_dibuat = Date.now(); 
+                item.resend_count = (item.resend_count || 0) + 1; 
+                
+                renderUILayout();
+                simpanDaftarOrderanKeLokal();
+            } catch (e) { 
+                alert("Gagal Resend: " + e.message); 
+            }
         }
 
         async function eksekusiSelesai(index) {
@@ -600,9 +605,11 @@
                 if (i.status !== "pending" && i.status !== "received" && i.status !== "history_received") continue; 
                 
                 let izinkanCek = false;
+                let isTopPending = false;
 
                 if (i.status === "pending" && !sudahCekTerbaru) {
                     izinkanCek = true;
+                    isTopPending = true;
                     sudahCekTerbaru = true; 
                 } 
                 else if (siklusCek % 5 === 0) {
@@ -612,16 +619,36 @@
                 if (!izinkanCek) continue;
 
                 try {
-                    const d = await fetch(`${WORKER_URL}/check-otp?id=${i.order_id}`);
-                    const orderData = await d.json(); 
-                    if(!orderData) continue;
+                    // 1. Cek Cloudflare KV dengan anti-cache ketat
+                    const d = await fetch(`${WORKER_URL}/check-otp?id=${i.order_id}&nocache=${Date.now()}`, { cache: "no-store" });
+                    let orderData = await d.json(); 
                     
-                    let stat = orderData.status ? orderData.status.toUpperCase() : "";
-                    let otpCode = orderData.otp_code || orderData.otp_message || orderData.sms; 
+                    let stat = orderData?.status ? orderData.status.toUpperCase() : "PENDING";
+                    let otpCode = orderData?.otp_code || orderData?.otp_message || orderData?.sms || "";
 
+                    // Abaikan OTP lama jika sedang menunggu OTP resend
                     if (i.resend_count > 0 && i.last_otp && otpCode === i.last_otp) {
-                        otpCode = null; 
+                        otpCode = ""; 
                         stat = "PENDING"; 
+                    }
+
+                    // 2. HYBRID FALLBACK: Jika KV masih PENDING/OTP lama pada antrian teratas, cek langsung API setiap 4 detik (tanpa jeda propagasi KV)
+                    if (isTopPending && !otpCode && stat === "PENDING" && siklusCek % 2 === 0) {
+                        try {
+                            const apiRes = await apiSMSCode(`orders/${i.order_id}`, 'GET');
+                            const apiOrder = (apiRes.data && apiRes.data.orders) ? apiRes.data.orders[0] : apiRes.data;
+                            if (apiOrder) {
+                                let apiStat = apiOrder.status ? apiOrder.status.toUpperCase() : "";
+                                let apiOtp = apiOrder.otp_code || apiOrder.otp_message || apiOrder.sms || "";
+                                
+                                if (!(i.resend_count > 0 && i.last_otp && apiOtp === i.last_otp)) {
+                                    if (apiOtp || apiStat === "COMPLETED" || apiStat === "CANCELED" || apiStat === "CANCELLED" || apiStat === "EXPIRED" || apiStat === "REFUNDED") {
+                                        stat = apiStat;
+                                        otpCode = apiOtp;
+                                    }
+                                }
+                            }
+                        } catch (errApi) {}
                     }
 
                     if (stat === "COMPLETED" || stat === "SUCCESS" || stat === "FINISHED") {
@@ -630,7 +657,7 @@
                             renderUILayout(); simpanDaftarOrderanKeLokal();
                         }
                     } else if (stat === "OTP_RECEIVED" || stat === "RECEIVED" || otpCode) {
-                        if (i.status === "pending" || i.otp !== otpCode) {
+                        if (i.status === "pending" || (otpCode && i.otp !== otpCode)) {
                             i.status = "received"; i.otp = otpCode; 
                             putarSuaraNotifKeras(); munculkanPopupNative(i.phone, i.otp, i.layanan);
                             renderUILayout(); simpanDaftarOrderanKeLokal(); printLog(`🎉 OTP MASUK (${i.otp})!`);
