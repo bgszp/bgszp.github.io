@@ -151,6 +151,7 @@
         let daftarServerTersedia = [];
         let produkTerpilihArray = []; 
         let siklusCek = 0;
+        let sedangCekSms = false;
         let cacheNegara = null; 
 
         let activePlatform = "shopee_id"; 
@@ -163,6 +164,61 @@
         let platformData = {}; 
 
         const WORKER_URL = "https://smscode-proxy.tiktiksatu001.workers.dev";
+
+        // --- HELPER FILTER OTP LAMA (MENCEGAH OTP SEBELUMNYA MUNCUL LAGI) ---
+        function ekstrakIntiOtp(val) {
+            if (val === null || val === undefined) return "";
+            const s = String(val).trim();
+            if (!s) return "";
+            const m = s.match(/\b\d{4,8}\b/);
+            return m ? m[0] : s;
+        }
+
+        function catatOtpTerpakai(item, val) {
+            const raw = String(val || "").trim();
+            if (!raw) return;
+            if (!Array.isArray(item.used_otps)) item.used_otps = [];
+            const inti = ekstrakIntiOtp(raw);
+            const sudahAda = item.used_otps.some(x => {
+                const sx = String(x || "").trim();
+                return sx === raw || (inti && ekstrakIntiOtp(sx) === inti);
+            });
+            if (!sudahAda) item.used_otps.push(raw);
+            item.last_otp = raw;
+        }
+
+        function adalahOtpLama(item, kandidatOtp) {
+            const raw = String(kandidatOtp || "").trim();
+            if (!raw) return true;
+            const inti = ekstrakIntiOtp(raw);
+            const daftarLama = Array.isArray(item.used_otps) ? [...item.used_otps] : [];
+            if (item.last_otp) daftarLama.push(item.last_otp);
+
+            return daftarLama.some(lama => {
+                const rawLama = String(lama || "").trim();
+                if (!rawLama) return false;
+                return rawLama === raw || (inti && ekstrakIntiOtp(rawLama) === inti);
+            });
+        }
+
+        function ambilOtpTerbaruDariObjek(obj) {
+            if (!obj) return "";
+            if (Array.isArray(obj.otps) && obj.otps.length > 0) {
+                const terakhir = obj.otps[obj.otps.length - 1];
+                const val = typeof terakhir === "object"
+                    ? (terakhir.otp_code || terakhir.code || terakhir.otp_message || terakhir.message || terakhir.sms || "")
+                    : terakhir;
+                if (String(val || "").trim()) return String(val).trim();
+            }
+            if (Array.isArray(obj.messages) && obj.messages.length > 0) {
+                const terakhir = obj.messages[obj.messages.length - 1];
+                const val = typeof terakhir === "object"
+                    ? (terakhir.otp_code || terakhir.code || terakhir.otp_message || terakhir.message || terakhir.text || terakhir.sms || "")
+                    : terakhir;
+                if (String(val || "").trim()) return String(val).trim();
+            }
+            return String(obj.otp_code || obj.otp_message || obj.sms || "").trim();
+        }
 
         async function apiSMSCode(endpoint, method = "GET", payload = null) {
             const token = localStorage.getItem("otp_key_smscode");
@@ -495,7 +551,9 @@
                             waktu_awal: Date.now(), 
                             status: "pending", 
                             otp: "",
-                            resend_count: 0 
+                            used_otps: [],
+                            resend_count: 0,
+                            resend_version: 0
                         });
                         renderUILayout(); simpanDaftarOrderanKeLokal(); 
                         printLog(`🎉 Nomor didapat: ${createdOrder.phone_number}`); 
@@ -558,25 +616,29 @@
 
         async function eksekusiResend(index) {
             const item = daftarOrderan[index];
+            if (!item || item.status === "pending") return; // Cegah klik ganda
+
             const targetKe = (item.resend_count || 0) + 2;
+
+            // Catat OTP lama ke daftar terpakai SEBELUM mengosongkan UI
+            catatOtpTerpakai(item, item.otp);
+            item.status = "pending";
+            item.otp = "";
+            item.waktu_dibuat = Date.now();
+            item.resend_count = (item.resend_count || 0) + 1;
+            item.resend_version = (item.resend_version || 0) + 1;
+
+            renderUILayout();
+            simpanDaftarOrderanKeLokal();
             showToast(`Menunggu OTP ke-${targetKe}...`);
 
-            // Tetap kirim perintah resend ke server, tapi jangan blokir reset UI meskipun server membalas resent: false
+            // Kirim perintah resend ke server di latar belakang tanpa mengganggu status UI
             try {
                 await apiSMSCode('orders/resend', 'POST', { id: item.order_id });
                 printLog(`🔁 Permintaan OTP ke-${targetKe} untuk ${item.phone} dikirim.`);
             } catch (e) {
                 printLog(`🔁 Mode tunggu OTP ke-${targetKe} aktif (${item.phone}).`);
             }
-
-            item.last_otp = item.otp;
-            item.status = "pending";
-            item.otp = "";
-            item.waktu_dibuat = Date.now();
-            item.resend_count = (item.resend_count || 0) + 1;
-
-            renderUILayout();
-            simpanDaftarOrderanKeLokal();
         }
 
         async function eksekusiSelesai(index) {
@@ -592,82 +654,110 @@
         }
 
         async function mesinCekSmsTerpusat() {
-            siklusCek++;
-            let sudahCekTerbaru = false;
+            if (sedangCekSms) return; // Pengunci agar siklus polling tidak saling menumpuk
+            sedangCekSms = true;
 
-            for (let index = 0; index < daftarOrderan.length; index++) {
-                let i = daftarOrderan[index];
-                
-                if (i.status !== "pending" && i.status !== "received" && i.status !== "history_received") continue; 
-                
-                let izinkanCek = false;
-                let isTopPending = false;
+            try {
+                siklusCek++;
+                let sudahCekTerbaru = false;
 
-                if (i.status === "pending" && !sudahCekTerbaru) {
-                    izinkanCek = true;
-                    isTopPending = true;
-                    sudahCekTerbaru = true; 
-                } 
-                else if (siklusCek % 5 === 0) {
-                    izinkanCek = true;
-                }
-
-                if (!izinkanCek) continue;
-
-                try {
-                    // 1. Cek Cloudflare KV dengan anti-cache ketat
-                    const d = await fetch(`${WORKER_URL}/check-otp?id=${i.order_id}&nocache=${Date.now()}`, { cache: "no-store" });
-                    let orderData = await d.json(); 
+                for (let index = 0; index < daftarOrderan.length; index++) {
+                    let i = daftarOrderan[index];
                     
-                    let stat = orderData?.status ? orderData.status.toUpperCase() : "PENDING";
-                    let otpCode = orderData?.otp_code || orderData?.otp_message || orderData?.sms || "";
+                    if (i.status !== "pending" && i.status !== "received" && i.status !== "history_received") continue; 
+                    
+                    let izinkanCek = false;
+                    let isTopPending = false;
 
-                    // Abaikan OTP lama jika sedang menunggu OTP resend
-                    if (i.status === "pending" && i.resend_count > 0 && i.last_otp && otpCode === i.last_otp) {
-                        otpCode = ""; 
-                        stat = "PENDING"; 
+                    if (i.status === "pending" && !sudahCekTerbaru) {
+                        izinkanCek = true;
+                        isTopPending = true;
+                        sudahCekTerbaru = true; 
+                    } 
+                    else if (siklusCek % 5 === 0) {
+                        izinkanCek = true;
                     }
 
-                    // 2. HYBRID FALLBACK: Cek langsung ke API setiap 4 detik jika antrian teratas masih menunggu
-                    if (isTopPending && !otpCode && stat === "PENDING" && siklusCek % 2 === 0) {
-                        try {
-                            const apiRes = await apiSMSCode(`orders/${i.order_id}`, 'GET');
-                            const apiOrder = (apiRes.data && apiRes.data.orders) ? apiRes.data.orders[0] : apiRes.data;
-                            if (apiOrder) {
-                                let apiStat = apiOrder.status ? apiOrder.status.toUpperCase() : "";
-                                let apiOtp = apiOrder.otp_code || apiOrder.otp_message || apiOrder.sms || "";
-                                
-                                if (!(i.resend_count > 0 && i.last_otp && apiOtp === i.last_otp)) {
-                                    if (apiOtp || apiStat === "COMPLETED" || apiStat === "CANCELED" || apiStat === "CANCELLED" || apiStat === "EXPIRED" || apiStat === "REFUNDED") {
-                                        stat = apiStat;
+                    if (!izinkanCek) continue;
+
+                    const versiAwal = i.resend_version || 0;
+
+                    try {
+                        // 1. Cek Cloudflare KV dengan anti-cache ketat
+                        const d = await fetch(`${WORKER_URL}/check-otp?id=${i.order_id}&nocache=${Date.now()}`, { cache: "no-store" });
+                        let orderData = await d.json(); 
+
+                        // Jika user menekan Kirim Ulang saat request sedang berjalan, abaikan hasil lama ini
+                        if ((i.resend_version || 0) !== versiAwal) continue;
+                        
+                        let stat = orderData?.status ? orderData.status.toUpperCase() : "PENDING";
+                        let otpCode = ambilOtpTerbaruDariObjek(orderData);
+
+                        // Abaikan total jika OTP yang datang sama dengan OTP sebelumnya (termasuk beda format/spasi)
+                        if (i.status === "pending" && i.resend_count > 0 && adalahOtpLama(i, otpCode)) {
+                            otpCode = ""; 
+                            stat = "PENDING"; 
+                        }
+
+                        // 2. HYBRID FALLBACK: Cek langsung ke API setiap 4 detik jika antrian teratas masih menunggu
+                        if (isTopPending && !otpCode && stat === "PENDING" && siklusCek % 2 === 0) {
+                            try {
+                                const apiRes = await apiSMSCode(`orders/${i.order_id}`, 'GET');
+                                if ((i.resend_version || 0) !== versiAwal) continue;
+
+                                const apiOrder = (apiRes.data && apiRes.data.orders) ? apiRes.data.orders[0] : apiRes.data;
+                                if (apiOrder) {
+                                    let apiStat = apiOrder.status ? apiOrder.status.toUpperCase() : "";
+                                    let apiOtp = ambilOtpTerbaruDariObjek(apiOrder);
+                                    const otpLamaApi = (i.resend_count > 0 && adalahOtpLama(i, apiOtp));
+                                    
+                                    if (!otpLamaApi && apiOtp) {
+                                        stat = apiStat || "OTP_RECEIVED";
                                         otpCode = apiOtp;
+                                    } else if (apiStat === "COMPLETED" || apiStat === "CANCELED" || apiStat === "CANCELLED" || apiStat === "EXPIRED" || apiStat === "REFUNDED") {
+                                        stat = apiStat;
+                                        if (!otpLamaApi && apiOtp) otpCode = apiOtp;
                                     }
                                 }
-                            }
-                        } catch (errApi) {}
-                    }
+                            } catch (errApi) {}
+                        }
 
-                    if (stat === "COMPLETED" || stat === "SUCCESS" || stat === "FINISHED") {
-                        if (i.status !== "completed") {
-                            i.status = "completed"; if(otpCode) i.otp = otpCode;
-                            renderUILayout(); simpanDaftarOrderanKeLokal();
-                        }
-                    } else if (stat === "OTP_RECEIVED" || stat === "RECEIVED" || otpCode) {
-                        if (i.status === "pending" || (otpCode && i.otp !== otpCode)) {
-                            // Jika OTP baru masuk otomatis tanpa sempat klik tombol Kirim Ulang, tetap hitung sebagai OTP berikutnya
-                            if (i.status !== "pending" && otpCode && i.otp && i.otp !== otpCode) {
-                                i.resend_count = (i.resend_count || 0) + 1;
+                        if ((i.resend_version || 0) !== versiAwal) continue;
+
+                        if (stat === "COMPLETED" || stat === "SUCCESS" || stat === "FINISHED") {
+                            if (i.status !== "completed") {
+                                i.status = "completed"; 
+                                if (otpCode) i.otp = otpCode;
+                                else if (!i.otp && i.last_otp) i.otp = i.last_otp;
+                                renderUILayout(); simpanDaftarOrderanKeLokal();
                             }
-                            i.status = "received"; i.otp = otpCode; 
-                            let urutan = (i.resend_count || 0) + 1;
-                            putarSuaraNotifKeras(); munculkanPopupNative(i.phone, i.otp, i.layanan);
-                            renderUILayout(); simpanDaftarOrderanKeLokal(); 
-                            printLog(`🎉 OTP${urutan > 1 ? ' ke-' + urutan : ''} MASUK (${i.otp})!`);
+                        } else if (otpCode && (stat === "OTP_RECEIVED" || stat === "RECEIVED" || stat === "PENDING" || !stat)) {
+                            // Pengaman lapis kedua: jangan pernah terima OTP lama saat status menunggu resend
+                            if (i.status === "pending" && i.resend_count > 0 && adalahOtpLama(i, otpCode)) {
+                                continue;
+                            }
+
+                            const bedaDenganSekarang = !i.otp || (ekstrakIntiOtp(i.otp) !== ekstrakIntiOtp(otpCode) && String(i.otp).trim() !== otpCode);
+
+                            if (i.status === "pending" || (bedaDenganSekarang && !adalahOtpLama(i, otpCode))) {
+                                if (i.status !== "pending" && i.otp && bedaDenganSekarang) {
+                                    catatOtpTerpakai(i, i.otp);
+                                    i.resend_count = (i.resend_count || 0) + 1;
+                                }
+                                i.status = "received"; 
+                                i.otp = otpCode; 
+                                let urutan = (i.resend_count || 0) + 1;
+                                putarSuaraNotifKeras(); munculkanPopupNative(i.phone, i.otp, i.layanan);
+                                renderUILayout(); simpanDaftarOrderanKeLokal(); 
+                                printLog(`🎉 OTP${urutan > 1 ? ' ke-' + urutan : ''} MASUK (${i.otp})!`);
+                            }
+                        } else if (stat === "CANCELED" || stat === "CANCELLED" || stat === "EXPIRED" || stat === "REFUNDED") {
+                            i.status = "cancelled"; renderUILayout(); simpanDaftarOrderanKeLokal(); ambilSaldoLive();
                         }
-                    } else if (stat === "CANCELED" || stat === "CANCELLED" || stat === "EXPIRED" || stat === "REFUNDED") {
-                        i.status = "cancelled"; renderUILayout(); simpanDaftarOrderanKeLokal(); ambilSaldoLive();
-                    }
-                } catch (e) {}
+                    } catch (e) {}
+                }
+            } finally {
+                sedangCekSms = false;
             }
         }
 
@@ -677,42 +767,48 @@
             const badgeRiwayat = document.getElementById("countRiwayatBadge");
             
             let htmlAktif = ""; let htmlRiwayat = "";
-            let flagSimpan = false; let countAktif = 0; let countRiwayat = 0;
+            let flagSimpan = false; 
+            let countAktif = 0; 
+            let countRiwayat = 0;
+            let countPendingBaru = 0;
+            let countPendingAktif = 0;
 
             daftarOrderan.forEach((item, index) => {
                 let sec = Math.floor((Date.now() - item.waktu_dibuat) / 1000);
                 let globalSec = Math.floor((Date.now() - (item.waktu_awal || item.waktu_dibuat)) / 1000); 
 
-                let isTopQueue = (countAktif === 0 && item.status !== "completed" && item.status !== "history_received" && item.status !== "cancelled");
-                
-                let batasWaktu = isTopQueue ? 300 : 125;
-                let labelBatas = isTopQueue ? "5m" : "125s";
-                
-                if (item.resend_count > 0) {
-                    batasWaktu = 1200; 
-                    labelBatas = "20m";
-                }
-                
-                // Cek batas waktu otomatis
-                let waktuBerjalanBatas = (item.resend_count > 0) ? globalSec : sec;
-                if (item.status === "pending" && waktuBerjalanBatas >= batasWaktu) { 
-                    flagSimpan = true; 
-                    if (item.resend_count > 0 && item.last_otp) {
-                        item.status = "completed";
-                        item.otp = item.last_otp;
-                        apiSMSCode(`orders/finish`, 'POST', { id: item.order_id }).catch(e=>console.log(e));
-                        printLog(`⏰ Batas 20m habis, pesanan ${item.phone} disimpan ke riwayat.`);
-                    } else {
-                        item.status = "cancelled"; 
+                if (item.status === "cancelled") return; 
+
+                let batasWaktu = 1200;
+                let labelBatas = "20m";
+
+                if (item.status === "pending" && !(item.resend_count > 0)) {
+                    let isTopPendingBaru = (countPendingBaru === 0);
+                    batasWaktu = isTopPendingBaru ? 300 : 125;
+                    labelBatas = isTopPendingBaru ? "5m" : "125s";
+
+                    if (sec >= batasWaktu) {
+                        item.status = "cancelled";
+                        flagSimpan = true;
                         apiSMSCode(`orders/cancel`, 'POST', { id: item.order_id })
-                            .then(() => ambilSaldoLive())
-                            .catch(e=>console.log(e));
-                        printLog(`⏰ Pesanan ${item.phone} dibatalkan otomatis (${labelBatas}).`);
-                        return; 
+                            .catch(e => printLog(`⚠️ Auto-batal ${item.phone}: ${e.message}`))
+                            .finally(() => ambilSaldoLive());
+                        printLog(`⏰ Tidak ada OTP dalam ${labelBatas}, ${item.phone} dibatalkan otomatis.`);
+                        return;
+                    }
+                    countPendingBaru++;
+                } else if ((item.status === "pending" && item.resend_count > 0) || item.status === "received") {
+                    batasWaktu = 1200;
+                    labelBatas = "20m";
+
+                    if (globalSec >= 1200) {
+                        item.status = "completed";
+                        if (!item.otp && item.last_otp) item.otp = item.last_otp;
+                        flagSimpan = true;
+                        apiSMSCode(`orders/finish`, 'POST', { id: item.order_id }).catch(e => console.log(e));
+                        printLog(`⏰ Batas 20m habis, pesanan ${item.phone} dipindah ke riwayat.`);
                     }
                 }
-                
-                if (item.status === "cancelled") return; 
 
                 if (item.status === "completed" || item.status === "history_received") {
                     let btnKirimUlang = "";
@@ -739,6 +835,7 @@
                 }
 
                 countAktif++;
+                if (item.status === "pending") countPendingAktif++;
                 
                 let cool = Math.max(0, 120 - globalSec); 
                 
@@ -749,9 +846,10 @@
 
                 let otpUrutan = (item.resend_count || 0) + 1;
                 let baseText = otpUrutan > 1 ? `⚡ Cek OTP ke-${otpUrutan}` : "⚡ Cek OTP";
+                let durasiTeks = (item.resend_count > 0) ? `(${sec}s)` : `(${sec}s / ${batasWaktu}s)`;
                 
-                let textStat = countAktif === 1 ? `${baseText}... (${sec}s)` : `⏸ Antri... (${sec}s)`; 
-                let colStat = countAktif === 1 ? "#ffb86c" : "#6272a4"; 
+                let textStat = (countPendingAktif === 1) ? `${baseText}... ${durasiTeks}` : `⏸ Antri... ${durasiTeks}`; 
+                let colStat = (countPendingAktif === 1) ? "#ffb86c" : "#6272a4"; 
                 let kotakOtp = ""; let btnAksi = "";
 
                 let labelSalin = countAktif === 1 ? "Salin" : `Salin (Antrian ${countAktif})`;
@@ -804,9 +902,9 @@
                     </div>
                     ${kotakOtp}
 
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px; gap:8px;">
                         <div style="font-size:11px; font-weight:600; color:${colStat};">${textStat}</div>
-                        <div style="font-size:11px; font-weight:bold; color:var(--accent-cyan); background:#1a1b35; padding:3px 8px; border-radius:4px; border:1px solid var(--border-color);">⏱️ ${globalTimeStr}</div>
+                        <div style="font-size:11px; font-weight:bold; color:var(--accent-cyan); background:#1a1b35; padding:3px 8px; border-radius:4px; border:1px solid var(--border-color); white-space:nowrap; flex-shrink:0;">⏱️ ${globalTimeStr}</div>
                     </div>
                     
                     ${btnAksi}
