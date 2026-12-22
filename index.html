@@ -35,6 +35,18 @@
         .btn-admin-control { margin-top: 8px; padding: 8px 12px; font-size: 12px; font-weight: bold; border-radius: 6px; border: 1px solid #3d3463; background: #1a1535; color: #d6c7ff; cursor: pointer; width: 100%; }
         .btn-add-category { display: none; margin-top: 8px; padding: 7px 12px; font-size: 12px; font-weight: bold; border-radius: 6px; border: 1px dashed #ff3b6b; background: rgba(255, 59, 107, 0.14); color: #ff8aa8; cursor: pointer; width: 100%; }
         .btn-add-category:hover { background: rgba(255, 59, 107, 0.25); }
+        .admin-cat-add-bar { display: none; align-items: center; gap: 6px; margin-top: 8px; width: 100%; }
+        .select-cat-target {
+            flex: 1; min-width: 0; padding: 7px 10px; font-size: 12px; font-weight: bold;
+            border-radius: 6px; border: 1px solid #00ffcc; background: #141026; color: #00ffcc; outline: none; font-family: inherit;
+        }
+        .select-cat-target option { background: #1a1535; color: #fff; }
+        .btn-add-to-cat {
+            padding: 7px 12px; font-size: 12px; font-weight: bold; border-radius: 6px;
+            border: 1px solid #00ffcc; background: rgba(0, 255, 204, 0.16); color: #00ffcc;
+            cursor: pointer; white-space: nowrap; flex-shrink: 0;
+        }
+        .btn-add-to-cat:hover { background: rgba(0, 255, 204, 0.28); }
         .notes-header-flex { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
         .notes-list-container { width: 100%; min-height: 0; max-height: 350px; overflow-y: auto; background: #141026; border: 1px solid #3d3463; border-radius: 8px; padding: 8px; text-align: left; }
         
@@ -100,7 +112,7 @@
         .btn-hapus-note { background: transparent; border: none; color: #ff4a4a; cursor: pointer; font-size: 16px; padding: 4px; transition: all 0.2s ease; outline: none; flex-shrink: 0; }
         .btn-hapus-note:hover { color: #ff007f; transform: scale(1.1); }
 
-        /* === OVERLAY FULL LAYAR CATATAN LINK === */
+        /* === OVERLAY FULL LAYAR (CATATAN UTAMA & CATATAN LINK) === */
         .overlay-full-link {
             display: none;
             position: fixed;
@@ -272,31 +284,46 @@
         </div>
     </div>
 
-    <!-- === 3. CATATAN UTAMA (LIVE REALTIME FIREBASE) === -->
+    <!-- === 3. CATATAN UTAMA (LIVE REALTIME - TAMPILAN FULL LAYAR) === -->
     <div class="wrapper-menu-server">
         <div class="server-col">
-            <div class="pemicu-menu-utama" onclick="togglePanel('wadahUtama', 'panahUtama')" style="border-color: #ff007f;">
+            <div class="pemicu-menu-utama" onclick="toggleCatatanUtama()" style="border-color: #ff007f;">
                 <span>☁️ Catatan Utama (Live)</span>
-                <span id="panahUtama">▼</span>
+                <span>▼</span>
             </div>
         </div>
     </div>
 
-    <div style="width: 100%; max-width: 900px;">
-        <div id="wadahUtama" class="wadah-iframe-server" style="padding: 20px;">
-            <div class="notes-header-flex">
-                <div style="font-size: 13px; font-weight: bold; color: #ff007f; text-align: left;">
-                    <i class="fa-solid fa-lock" id="adminLockIcon"></i> CATATAN UTAMA
-                    <span id="syncStatus" style="font-size:10px; color:#aaa; margin-left:5px;">(Memuat...)</span>
+    <div id="wadahUtama" class="overlay-full-link">
+        <div class="overlay-full-link-card">
+            <div class="overlay-full-link-header">
+                <div style="min-width: 0; flex: 1; text-align: left;">
+                    <div style="font-size: 13px; font-weight: bold; color: #ff007f; line-height: 1.2;">
+                        <i class="fa-solid fa-lock" id="adminLockIcon"></i> CATATAN UTAMA
+                    </div>
+                    <div id="syncStatus" style="font-size: 9px; color: #aaa; margin-top: 2px;">(Memuat...)</div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
+                    <button type="button" onclick="toggleCatatanUtama()" style="background: rgba(255, 74, 74, 0.15); border: 1px solid #ff4a4a; color: #ff4a4a; border-radius: 6px; padding: 4px 10px; font-size: 11px; font-weight: bold; cursor: pointer;">✕ Tutup</button>
                 </div>
             </div>
-            <div id="notesContainer" class="notes-list-container"></div>
-            <button type="button" class="btn-add-category" id="btnAddCategory" onclick="tambahKategoriCatatanUtama()">
-                <i class="fa-solid fa-folder-plus"></i> + Tambah Kategori
-            </button>
-            <button type="button" class="btn-admin-control" id="btnAdminAuth" onclick="toggleAdminAccess()">
-                <i class="fa-solid fa-key"></i> Unlock Admin &amp; Edit
-            </button>
+            <div class="overlay-full-link-body">
+                <div id="notesContainer" class="notes-list-container"></div>
+            </div>
+            <div class="overlay-full-link-footer">
+                <div id="adminAddToCatBar" class="admin-cat-add-bar">
+                    <select id="selectCatAdminUtama" class="select-cat-target" onchange="simpanPilihanKatAdminUtama()" title="Pilih kategori tujuan"></select>
+                    <button type="button" class="btn-add-to-cat" onclick="tambahCatatanKeKategoriUtama()">
+                        <i class="fa-solid fa-plus"></i> Catatan
+                    </button>
+                </div>
+                <button type="button" class="btn-add-category" id="btnAddCategory" onclick="tambahKategoriCatatanUtama()">
+                    <i class="fa-solid fa-folder-plus"></i> + Tambah Kategori
+                </button>
+                <button type="button" class="btn-admin-control" id="btnAdminAuth" onclick="toggleAdminAccess()">
+                    <i class="fa-solid fa-key"></i> Unlock Admin &amp; Edit
+                </button>
+            </div>
         </div>
     </div>
             
@@ -380,7 +407,11 @@
                 <button class="btn-primary" style="width: auto; padding: 0 15px; background: #ff4a4a; box-shadow: 0 4px 15px rgba(255, 74, 74, 0.4);" onclick="resetUrutanUser()" title="Reset Urutan ke 01"><i class="fa-solid fa-rotate-left"></i></button>
             </div>
             
-            <input class="form-input" id="inputLinkUser" placeholder="Masukkan Link / Data..." type="text" style="border-color: #ff9900; color: #fff; background: rgba(0,0,0,0.3);" />
+            <input class="form-input" id="inputLinkUser" placeholder="Masukkan Link / Data..." type="text" style="border-color: #ff9900; color: #fff; background: rgba(0,0,0,0.3); margin-bottom: 12px;" />
+
+            <select id="selectCatGenUser" class="select-cat-target" onchange="simpanPilihanKatGenUser()" title="Pilih kategori tujuan di Catatan Utama" style="width: 100%; margin-bottom: 12px; padding: 11px 12px; border-color: #ff9900; color: #ff9900; background: rgba(0,0,0,0.3); font-size: 13px; border-radius: 10px;">
+                <option value="">-- Simpan di Paling Bawah (Default) --</option>
+            </select>
             
             <button class="btn-primary" style="background: linear-gradient(45deg, #ff9900, #d35400); box-shadow: 0 4px 15px rgba(255, 153, 0, 0.4);" onclick="simpanKeCatatan()">
                 <i class="fa-solid fa-cloud-arrow-up"></i> Simpan ke Catatan Utama
@@ -511,6 +542,17 @@
             }
         }
 
+        function toggleCatatanUtama() {
+            const wadah = document.getElementById('wadahUtama');
+            if (wadah.style.display === "none" || wadah.style.display === "") {
+                wadah.style.display = "flex";
+                document.body.style.overflow = "hidden";
+            } else {
+                wadah.style.display = "none";
+                document.body.style.overflow = "";
+            }
+        }
+
         function toggleCatatanLink() {
             const wadah = document.getElementById('wadahCatatanLink');
             if (wadah.style.display === "none" || wadah.style.display === "") {
@@ -550,7 +592,6 @@
                 { wadah: 'wadahOTP5', panah: 'panahSrv5' },
                 { wadah: 'wadahOTP6', panah: 'panahSrv6' },
                 { wadah: 'wadahDataGen', panah: 'panahDataGen' },
-                { wadah: 'wadahUtama', panah: 'panahUtama' },
                 { wadah: 'wadahAlarm', panah: 'panahAlarm' },
                 { wadah: 'wadahPublik', panah: 'panahPublik' },
                 { wadah: 'wadahScanner', panah: 'panahScanner' },
@@ -573,9 +614,12 @@
                 }
             });
 
-            // Tutup juga overlay Info Model & Catatan Link jika sedang terbuka
+            // Tutup juga overlay Info Model, Catatan Utama & Catatan Link jika sedang terbuka
             const infoWadah = document.getElementById('wadahInfoModel');
             if (infoWadah) infoWadah.style.display = "none";
+
+            const utamaWadah = document.getElementById('wadahUtama');
+            if (utamaWadah) utamaWadah.style.display = "none";
 
             const linkWadah = document.getElementById('wadahCatatanLink');
             if (linkWadah) linkWadah.style.display = "none";
@@ -719,6 +763,8 @@
         // State Catatan Utama
         let isAdminAuthenticated = false;
         let rawNotesLines = [];
+        let lastSelectedAdminCatTitle = localStorage.getItem("catatan_utama_admin_target_cat") || "";
+        let lastSelectedGenUserCatTitle = localStorage.getItem("catatan_utama_genuser_target_cat") || "";
         let minimizedCats = {};
         try {
             minimizedCats = JSON.parse(localStorage.getItem("catatan_utama_minimized") || "{}");
@@ -837,6 +883,120 @@
             renderNotesList(fullText || "");
         };
 
+        function perbaruiPilihanKategoriUtama(lines) {
+            const daftarKat = [];
+            lines.forEach((line, idx) => {
+                if (isCategoryLine(line)) {
+                    daftarKat.push({ index: idx, title: getCategoryTitle(line) || "(Kategori Kosong)" });
+                }
+            });
+
+            // 1. Update dropdown Mode Admin Catatan Utama
+            const selectAdmin = document.getElementById("selectCatAdminUtama");
+            if (selectAdmin) {
+                selectAdmin.innerHTML = "";
+                if (daftarKat.length === 0) {
+                    const opt = document.createElement("option");
+                    opt.value = "-1";
+                    opt.textContent = "Paling Atas (Belum Ada Kategori)";
+                    selectAdmin.appendChild(opt);
+                } else {
+                    const optTop = document.createElement("option");
+                    optTop.value = "-1";
+                    optTop.textContent = "⬆️ Paling Atas (Tanpa Kategori)";
+                    selectAdmin.appendChild(optTop);
+
+                    let matchedVal = String(daftarKat[0].index);
+                    daftarKat.forEach(kat => {
+                        const opt = document.createElement("option");
+                        opt.value = String(kat.index);
+                        opt.dataset.title = kat.title;
+                        opt.textContent = `📁 ${kat.title}`;
+                        selectAdmin.appendChild(opt);
+                        if (lastSelectedAdminCatTitle && kat.title === lastSelectedAdminCatTitle) {
+                            matchedVal = String(kat.index);
+                        }
+                    });
+                    if (lastSelectedAdminCatTitle === "__TOP__") {
+                        matchedVal = "-1";
+                    }
+                    selectAdmin.value = matchedVal;
+                }
+            }
+
+            // 2. Update dropdown Auto Generate Username
+            const selectGen = document.getElementById("selectCatGenUser");
+            if (selectGen) {
+                selectGen.innerHTML = "";
+                const optDefault = document.createElement("option");
+                optDefault.value = "";
+                optDefault.textContent = "-- Simpan di Paling Bawah (Default) --";
+                selectGen.appendChild(optDefault);
+
+                let matchedGenVal = "";
+                daftarKat.forEach(kat => {
+                    const opt = document.createElement("option");
+                    opt.value = String(kat.index);
+                    opt.dataset.title = kat.title;
+                    opt.textContent = `📁 Masukkan ke: ${kat.title} (Paling Atas)`;
+                    selectGen.appendChild(opt);
+                    if (lastSelectedGenUserCatTitle && kat.title === lastSelectedGenUserCatTitle) {
+                        matchedGenVal = String(kat.index);
+                    }
+                });
+                selectGen.value = matchedGenVal;
+            }
+        }
+
+        function simpanPilihanKatAdminUtama() {
+            const selectAdmin = document.getElementById("selectCatAdminUtama");
+            if (!selectAdmin) return;
+            const selectedOpt = selectAdmin.options[selectAdmin.selectedIndex];
+            if (selectAdmin.value === "-1") {
+                lastSelectedAdminCatTitle = "__TOP__";
+            } else if (selectedOpt && selectedOpt.dataset.title) {
+                lastSelectedAdminCatTitle = selectedOpt.dataset.title;
+            }
+            localStorage.setItem("catatan_utama_admin_target_cat", lastSelectedAdminCatTitle);
+        }
+
+        function simpanPilihanKatGenUser() {
+            const selectGen = document.getElementById("selectCatGenUser");
+            if (!selectGen) return;
+            const selectedOpt = selectGen.options[selectGen.selectedIndex];
+            lastSelectedGenUserCatTitle = (selectGen.value !== "" && selectedOpt && selectedOpt.dataset.title)
+                ? selectedOpt.dataset.title
+                : "";
+            localStorage.setItem("catatan_utama_genuser_target_cat", lastSelectedGenUserCatTitle);
+        }
+
+        function tambahCatatanKeKategoriUtama() {
+            let newLines = packInputsToArray();
+            const selectAdmin = document.getElementById("selectCatAdminUtama");
+            const val = selectAdmin ? selectAdmin.value : "-1";
+            let insertIdx = 0;
+
+            if (val !== "-1" && val !== "") {
+                const catIdx = parseInt(val, 10);
+                if (!isNaN(catIdx) && catIdx >= 0 && catIdx < newLines.length && isCategoryLine(newLines[catIdx])) {
+                    insertIdx = catIdx + 1;
+                }
+            }
+
+            if (newLines.length === 1 && newLines[0].trim() === "" && insertIdx === 0) {
+                insertIdx = 0;
+            } else {
+                newLines.splice(insertIdx, 0, "");
+            }
+
+            renderNotesList(newLines.join("\n"));
+            const targetInput = document.getElementById(`inp-note-left-${insertIdx}`);
+            if (targetInput) {
+                targetInput.focus();
+                targetInput.scrollIntoView({ behavior: "smooth", block: "center" });
+            }
+        }
+
         function toggleCategoryMinimize(catKey) {
             minimizedCats[catKey] = !minimizedCats[catKey];
             localStorage.setItem("catatan_utama_minimized", JSON.stringify(minimizedCats));
@@ -944,6 +1104,7 @@
                         inputCat.className = "note-text-input-cat";
                         inputCat.value = getCategoryTitle(text);
                         inputCat.placeholder = "Judul Kategori...";
+                        inputCat.oninput = function() { perbaruiPilihanKategoriUtama(packInputsToArray()); };
                         inputCat.onkeydown = function(e) { if (isEnterEvent(e)) { e.preventDefault(); insertNewRowAfter(index); } };
                         topLine.appendChild(inputCat);
                     } else {
@@ -1131,6 +1292,8 @@
                 }
                 container.appendChild(rowDiv);
             });
+
+            perbaruiPilihanKategoriUtama(rawNotesLines);
         }
 
         function insertNewRowAfter(currentIndex) {
@@ -1173,6 +1336,7 @@
         async function toggleAdminAccess() {
             const btnAdmin = document.getElementById("btnAdminAuth");
             const btnAddCat = document.getElementById("btnAddCategory");
+            const addToCatBar = document.getElementById("adminAddToCatBar");
             const iconLock = document.getElementById("adminLockIcon");
 
             if (!isAdminAuthenticated) {
@@ -1180,6 +1344,7 @@
                 if (inputPin === ADMIN_PIN) {
                     isAdminAuthenticated = true;
                     renderNotesList(rawNotesLines.join("\n"));
+                    if (addToCatBar) addToCatBar.style.display = "flex";
                     if (btnAddCat) btnAddCat.style.display = "block";
                     btnAdmin.innerHTML = '<i class="fa-solid fa-cloud-upload-alt"></i> Simpan Perubahan &amp; Kunci';
                     btnAdmin.style.background = "#ff007f";
@@ -1192,6 +1357,7 @@
                     window.simpanCatatanUtamaKeFirebase(combinedText);
                 }
                 isAdminAuthenticated = false;
+                if (addToCatBar) addToCatBar.style.display = "none";
                 if (btnAddCat) btnAddCat.style.display = "none";
                 btnAdmin.innerHTML = '<i class="fa-solid fa-key"></i> Unlock Admin &amp; Edit';
                 btnAdmin.style.background = "#1a1535";
@@ -1820,11 +1986,28 @@
             }
 
             const userDisimpan = rawUser.replace('_', '_ ');
+            const barisBaru = `${link.trim()} | ${userDisimpan.trim()}`;
 
             let currentLines = packInputsToArray();
-            currentLines = currentLines.filter(line => line.trim() !== "");
-            
-            currentLines.push(`${link.trim()} | ${userDisimpan.trim()}`);
+            if (currentLines.length === 1 && currentLines[0].trim() === "") {
+                currentLines = [];
+            }
+
+            const selectGen = document.getElementById('selectCatGenUser');
+            const selectedVal = selectGen ? selectGen.value : "";
+            let namaKatTujuan = "";
+
+            if (selectedVal !== "") {
+                const catIdx = parseInt(selectedVal, 10);
+                if (!isNaN(catIdx) && catIdx >= 0 && catIdx < currentLines.length && isCategoryLine(currentLines[catIdx])) {
+                    namaKatTujuan = getCategoryTitle(currentLines[catIdx]);
+                    currentLines.splice(catIdx + 1, 0, barisBaru);
+                } else {
+                    currentLines.push(barisBaru);
+                }
+            } else {
+                currentLines.push(barisBaru);
+            }
 
             const combinedText = currentLines.join("\n");
             
@@ -1834,7 +2017,9 @@
 
             renderNotesList(combinedText);
 
-            if(window.showToast) window.showToast("Tersimpan di Catatan Utama! ☁️");
+            if(window.showToast) {
+                window.showToast(namaKatTujuan ? `Masuk ke ${namaKatTujuan}! ☁️` : "Tersimpan di Catatan Utama! ☁️");
+            }
 
             urutanGenUser++;
             localStorage.setItem('urutan_gen_user', urutanGenUser); 
