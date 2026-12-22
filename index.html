@@ -33,17 +33,28 @@
         .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(100px); background: #00ffcc; color: #0f0c1b; padding: 10px 20px; border-radius: 20px; font-weight: bold; font-size: 14px; opacity: 0; z-index: 99; }
         .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
         .btn-admin-control { margin-top: 8px; padding: 8px 12px; font-size: 12px; font-weight: bold; border-radius: 6px; border: 1px solid #3d3463; background: #1a1535; color: #d6c7ff; cursor: pointer; width: 100%; }
+        .btn-add-category { display: none; margin-top: 8px; padding: 7px 12px; font-size: 12px; font-weight: bold; border-radius: 6px; border: 1px dashed #ff4a4a; background: rgba(255, 74, 74, 0.12); color: #ff8a8a; cursor: pointer; width: 100%; }
+        .btn-add-category:hover { background: rgba(255, 74, 74, 0.22); }
         .notes-header-flex { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-        .notes-list-container { width: 100%; min-height: 220px; max-height: 350px; overflow-y: auto; background: #141026; border: 1px solid #3d3463; border-radius: 8px; padding: 10px; text-align: left; }
+        .notes-list-container { width: 100%; min-height: 0; max-height: 350px; overflow-y: auto; background: #141026; border: 1px solid #3d3463; border-radius: 8px; padding: 8px; text-align: left; }
         
-        .note-row { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; background: #1a1535; border: 1px solid #3d3463; border-radius: 8px; padding: 5px 10px; cursor: pointer; transition: all 0.2s ease; position: relative; overflow: hidden; }
+        .note-row { display: flex; align-items: center; gap: 5px; margin-bottom: 5px; background: #1a1535; border: 1px solid #3d3463; border-radius: 8px; padding: 4px 7px; cursor: pointer; transition: all 0.2s ease; position: relative; overflow: hidden; }
+        .note-row:last-child { margin-bottom: 0; }
         .note-row:hover { background: #251e4a; border-color: #00ffcc; box-shadow: 0 0 10px rgba(0, 255, 204, 0.25); transform: translateY(-1px); }
         .note-row:active { transform: scale(0.98); }
-        .note-row.admin-mode { cursor: default; background: #1e1233; border-color: #ff007f; }
-        .note-num-badge { background: rgba(0, 255, 204, 0.1); color: #00ffcc; border: 1px solid rgba(0, 255, 204, 0.3); padding: 4px 8px; border-radius: 6px; font-size: 12px; font-weight: 800; min-width: 38px; text-align: center; flex-shrink: 0; user-select: none; }
+        .note-row.hidden-by-cat { display: none !important; }
+        .note-row.category-row { border: 1px solid #ff4a4a; background: rgba(255, 74, 74, 0.08); }
+        .note-row.category-row:hover { background: rgba(255, 74, 74, 0.16); border-color: #ff6b6b; box-shadow: 0 0 8px rgba(255, 74, 74, 0.3); }
+        .note-row.admin-mode { cursor: default; background: #1e1233; border-color: #ff007f; flex-direction: column; align-items: stretch; gap: 5px; padding: 6px 7px; }
+        .note-row.admin-mode.category-row { background: #2a1220; border-color: #ff4a4a; }
+        .note-num-badge { background: rgba(0, 255, 204, 0.1); color: #00ffcc; border: 1px solid rgba(0, 255, 204, 0.3); padding: 2px 4px; border-radius: 5px; font-size: 10px; font-weight: 800; min-width: 22px; text-align: center; flex-shrink: 0; user-select: none; line-height: 1.3; }
+        .note-row.category-row .note-num-badge { background: rgba(255, 74, 74, 0.15); color: #ff8a8a; border-color: rgba(255, 74, 74, 0.4); }
         .note-row.admin-mode .note-num-badge { background: rgba(255, 0, 127, 0.15); color: #ff007f; border-color: rgba(255, 0, 127, 0.4); }
+        .note-row.admin-mode.category-row .note-num-badge { background: rgba(255, 74, 74, 0.2); color: #ff8a8a; border-color: rgba(255, 74, 74, 0.5); }
         
-        .note-display-wrapper { flex: 1; font-size: 14px; word-break: break-all; display: flex; align-items: center; justify-content: space-between; }
+        .note-display-wrapper { flex: 1; min-width: 0; font-size: 14px; word-break: break-all; display: flex; align-items: center; justify-content: space-between; }
+        .note-pipe-box { background: rgba(255, 153, 0, 0.15); color: #ff9900; border: 1px dashed rgba(255, 153, 0, 0.5); padding: 4px 8px; border-radius: 6px; font-size: 13px; font-weight: bold; width: 100%; text-align: center; letter-spacing: 0.4px; overflow: hidden; text-overflow: ellipsis; }
+        .note-row.category-row .note-pipe-box { background: rgba(255, 153, 0, 0.18); border-color: rgba(255, 153, 0, 0.65); }
         
         .text-before-pipe { color: #ffffff; font-weight: 600; word-break: break-all; }
         .text-after-pipe { 
@@ -60,13 +71,24 @@
             vertical-align: middle;
         }
 
-        .copy-hint-icon { color: #6e678a; font-size: 14px; opacity: 0.5; transition: all 0.2s ease; flex-shrink: 0; margin-left: 8px; }
+        .copy-hint-icon { color: #6e678a; font-size: 13px; opacity: 0.5; transition: all 0.2s ease; flex-shrink: 0; margin-left: 6px; }
         .note-row:hover .copy-hint-icon { color: #00ffcc; opacity: 1; transform: scale(1.1); }
+        .cat-toggle-icon { color: #ff4a4a; font-size: 13px; width: 16px; text-align: center; flex-shrink: 0; margin-left: 6px; }
         
-        .admin-input-group { display: flex; width: 100%; gap: 6px; align-items: center; }
+        .admin-top-line { display: flex; align-items: center; gap: 5px; width: 100%; }
+        .admin-bottom-actions { display: flex; justify-content: flex-end; align-items: center; gap: 5px; width: 100%; }
+        .admin-input-group { display: flex; flex: 1; min-width: 0; gap: 5px; align-items: center; }
         .admin-input-group span { color: #ff007f; font-weight: bold; user-select: none; }
-        .note-text-input-left { flex: 1; background: rgba(0, 0, 0, 0.3); border: 1px dashed #ff007f; border-radius: 4px; outline: none; color: #fff; font-size: 14px; padding: 6px 10px; font-family: inherit; width: 100%; }
-        .note-text-input-right { flex: 1; background: rgba(0, 0, 0, 0.3); border: 1px dashed #ff007f; border-radius: 4px; outline: none; color: #8e85b3; font-style: italic; font-size: 13px; padding: 6px 10px; font-family: inherit; width: 100%; }
+        .note-text-input-left { flex: 1; min-width: 0; background: rgba(0, 0, 0, 0.3); border: 1px dashed #ff007f; border-radius: 4px; outline: none; color: #fff; font-size: 13px; padding: 5px 8px; font-family: inherit; width: 100%; }
+        .note-text-input-right { flex: 1; min-width: 0; background: rgba(0, 0, 0, 0.3); border: 1px dashed #ff007f; border-radius: 4px; outline: none; color: #8e85b3; font-style: italic; font-size: 13px; padding: 5px 8px; font-family: inherit; width: 100%; }
+        .note-text-input-cat { flex: 1; min-width: 0; background: rgba(0, 0, 0, 0.35); border: 1px dashed #ff4a4a; border-radius: 4px; outline: none; color: #ff9900; font-weight: bold; font-size: 13px; padding: 5px 8px; font-family: inherit; width: 100%; }
+        .cat-admin-tag { font-size: 9px; font-weight: bold; color: #ff8a8a; background: rgba(255, 74, 74, 0.18); border: 1px solid rgba(255, 74, 74, 0.45); border-radius: 4px; padding: 2px 5px; flex-shrink: 0; user-select: none; }
+        .btn-note-action { background: #141026; border: 1px solid #3d3463; color: #d6c7ff; border-radius: 5px; font-size: 11px; padding: 3px 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; outline: none; }
+        .btn-note-action:hover:not(:disabled) { border-color: #00ffcc; color: #00ffcc; }
+        .btn-note-action:disabled { opacity: 0.3; cursor: not-allowed; }
+        .btn-note-action.cat-active { border-color: #ff4a4a; color: #ff8a8a; background: rgba(255, 74, 74, 0.18); }
+        .btn-note-action.del-btn { border-color: rgba(255, 74, 74, 0.45); color: #ff4a4a; }
+        .btn-note-action.del-btn:hover { background: rgba(255, 74, 74, 0.2); border-color: #ff4a4a; color: #ff6b6b; }
         .btn-hapus-note { background: transparent; border: none; color: #ff4a4a; cursor: pointer; font-size: 16px; padding: 4px; transition: all 0.2s ease; outline: none; flex-shrink: 0; }
         .btn-hapus-note:hover { color: #ff007f; transform: scale(1.1); }
 
@@ -163,7 +185,7 @@
         <div id="wadahOTP2" class="wadah-iframe-server"><iframe data-src="smshero.html" src="" width="100%" height="680px" style="border: none; display: block;"></iframe></div>
         <div id="wadahOTP3" class="wadah-iframe-server"><iframe data-src="otpinstan.html" src="" width="100%" height="680px" style="border: none; display: block;"></iframe></div>
         <div id="wadahOTP4" class="wadah-iframe-server"><iframe data-src="smscode.html" src="" width="100%" height="680px" style="border: none; display: block;"></iframe></div>
-        <div id="wadahOTP5" class="wadah-iframe-server"><iframe data-src="otpcepat.html" src="" width="100%" height="680px" style="border: none; display: block;"></iframe></div>
+        <div id="wadahOTP5" class="wadah-iframe-server"><iframe data-src="vaksms.html" src="" width="100%" height="680px" style="border: none; display: block;"></iframe></div>
         <div id="wadahOTP6" class="wadah-iframe-server"><iframe data-src="vaksms2.html" src="" width="100%" height="680px" style="border: none; display: block;"></iframe></div>
     </div>
 
@@ -210,6 +232,9 @@
                 </div>
             </div>
             <div id="notesContainer" class="notes-list-container"></div>
+            <button type="button" class="btn-add-category" id="btnAddCategory" onclick="tambahKategoriCatatanUtama()">
+                <i class="fa-solid fa-folder-plus"></i> + Tambah Kategori
+            </button>
             <button type="button" class="btn-admin-control" id="btnAdminAuth" onclick="toggleAdminAccess()">
                 <i class="fa-solid fa-key"></i> Unlock Admin &amp; Edit
             </button>
@@ -572,6 +597,12 @@
         const ADMIN_PIN = "1234"; 
         let isAdminAuthenticated = false;
         let rawNotesLines = [];
+        let minimizedCats = {};
+        try {
+            minimizedCats = JSON.parse(localStorage.getItem("catatan_utama_minimized") || "{}");
+        } catch (e) {
+            minimizedCats = {};
+        }
 
         document.addEventListener("DOMContentLoaded", function() {
             fetch(`./data_pengguna.json?t=${Date.now()}`)
@@ -618,10 +649,95 @@
             renderNotesList(fullText || "");
         };
 
+        // === LOGIKA KATEGORI & URUTAN CATATAN UTAMA ===
+        function isCategoryLine(text) {
+            if (!text) return false;
+            const t = text.trim();
+            if (t.startsWith("##")) return true;
+            if (t.includes("|")) {
+                const parts = t.split("|");
+                const left = parts[0].trim();
+                const right = parts.slice(1).join("|").trim();
+                if (left.startsWith("##") || right.startsWith("##")) return true;
+            }
+            return false;
+        }
+
+        function getCategoryTitle(text) {
+            if (!text) return "";
+            const t = text.trim();
+            if (t.includes("|")) {
+                const parts = t.split("|");
+                const left = parts[0].trim();
+                const right = parts.slice(1).join("|").trim();
+                if (right.startsWith("##")) return right.replace(/^##\s*/, "").trim();
+                if (left.startsWith("##")) return right ? right : left.replace(/^##\s*/, "").trim();
+                return right ? right : left;
+            }
+            return t.replace(/^##\s*/, "").trim();
+        }
+
+        function getCatKey(title, index) {
+            return title ? "cat_" + title.toLowerCase() : "cat_idx_" + index;
+        }
+
+        function toggleCategoryMinimize(catKey) {
+            minimizedCats[catKey] = !minimizedCats[catKey];
+            localStorage.setItem("catatan_utama_minimized", JSON.stringify(minimizedCats));
+            renderNotesList(rawNotesLines.join("\n"));
+        }
+
+        function geserBarisCatatanUtama(index, arah) {
+            let newLines = packInputsToArray();
+            const targetIndex = index + arah;
+            if (targetIndex < 0 || targetIndex >= newLines.length) return;
+            const temp = newLines[index];
+            newLines[index] = newLines[targetIndex];
+            newLines[targetIndex] = temp;
+            renderNotesList(newLines.join("\n"));
+        }
+
+        function toggleJadikanKategori(index) {
+            let newLines = packInputsToArray();
+            const text = newLines[index] || "";
+            if (isCategoryLine(text)) {
+                const cleanTitle = getCategoryTitle(text);
+                newLines[index] = cleanTitle ? ` | ${cleanTitle}` : "";
+            } else {
+                let title = text.trim();
+                if (title.includes("|")) {
+                    const parts = title.split("|");
+                    const left = parts[0].trim();
+                    const right = parts.slice(1).join("|").trim();
+                    title = right ? right : left;
+                }
+                newLines[index] = "## " + title;
+            }
+            renderNotesList(newLines.join("\n"));
+        }
+
+        function tambahKategoriCatatanUtama() {
+            let newLines = packInputsToArray();
+            if (newLines.length === 1 && newLines[0].trim() === "") {
+                newLines = ["## Kategori Baru"];
+            } else {
+                newLines.push("## Kategori Baru");
+            }
+            renderNotesList(newLines.join("\n"));
+            const lastIdx = newLines.length - 1;
+            const targetInput = document.getElementById(`inp-note-cat-${lastIdx}`);
+            if (targetInput) {
+                targetInput.focus();
+                targetInput.select();
+            }
+            const container = document.getElementById("notesContainer");
+            if (container) container.scrollTop = container.scrollHeight;
+        }
+
         function hapusBarisCatatanUtama(currentIndex) {
             let newLines = packInputsToArray();
             const barisDihapus = newLines[currentIndex];
-            if (barisDihapus && barisDihapus.includes('|')) {
+            if (barisDihapus && !isCategoryLine(barisDihapus) && barisDihapus.includes('|')) {
                 const teksSetelahPipa = barisDihapus.substring(barisDihapus.indexOf('|') + 1).trim();
                 if (teksSetelahPipa !== "") {
                     const tzOffset = new Date().getTimezoneOffset() * 60000;
@@ -641,65 +757,202 @@
             rawNotesLines = fullText.split("\n");
             if(rawNotesLines.length === 0 || (rawNotesLines.length === 1 && rawNotesLines[0].trim() === "")) rawNotesLines = [""]; 
 
+            let sedangMinimize = false;
+
             rawNotesLines.forEach((text, index) => {
                 const rowNum = index + 1;
+                const isCat = isCategoryLine(text);
                 const rowDiv = document.createElement("div");
-                rowDiv.className = isAdminAuthenticated ? "note-row admin-mode" : "note-row";
-                const badge = document.createElement("div"); badge.className = "note-num-badge"; badge.innerText = `[${rowNum}]`; rowDiv.appendChild(badge);
+
+                const badge = document.createElement("div");
+                badge.className = "note-num-badge";
+                badge.innerText = String(rowNum);
 
                 if(isAdminAuthenticated) {
-                    const group = document.createElement("div"); group.className = "admin-input-group";
-                    let leftText = text; let rightText = "";
-                    if(text.includes("|")) {
-                        const parts = text.split("|");
-                        leftText = parts[0].trim(); rightText = parts.slice(1).join("|").trim();
+                    rowDiv.className = isCat ? "note-row admin-mode category-row" : "note-row admin-mode";
+
+                    const topLine = document.createElement("div");
+                    topLine.className = "admin-top-line";
+                    topLine.appendChild(badge);
+
+                    if (isCat) {
+                        const catTag = document.createElement("span");
+                        catTag.className = "cat-admin-tag";
+                        catTag.innerText = "KAT";
+                        topLine.appendChild(catTag);
+
+                        const inputCat = document.createElement("input");
+                        inputCat.type = "text";
+                        inputCat.id = `inp-note-cat-${index}`;
+                        inputCat.className = "note-text-input-cat";
+                        inputCat.value = getCategoryTitle(text);
+                        inputCat.placeholder = "Judul Kategori...";
+                        inputCat.onkeydown = function(e) { if (e.key === "Enter") { e.preventDefault(); insertNewRowAfter(index); } };
+                        topLine.appendChild(inputCat);
+                    } else {
+                        const group = document.createElement("div");
+                        group.className = "admin-input-group";
+                        let leftText = text; let rightText = "";
+                        if(text.includes("|")) {
+                            const parts = text.split("|");
+                            leftText = parts[0].trim(); rightText = parts.slice(1).join("|").trim();
+                        }
+
+                        const inputLeft = document.createElement("input"); inputLeft.type = "text"; inputLeft.id = `inp-note-left-${index}`;
+                        inputLeft.className = "note-text-input-left"; inputLeft.value = leftText; inputLeft.placeholder = "Link / Data...";
+                        inputLeft.onkeydown = function(e) { if (e.key === "Enter") { e.preventDefault(); insertNewRowAfter(index); } };
+                        
+                        const separator = document.createElement("span"); separator.innerText = "|";
+
+                        const inputRight = document.createElement("input"); inputRight.type = "text"; inputRight.id = `inp-note-right-${index}`;
+                        inputRight.className = "note-text-input-right"; inputRight.value = rightText; inputRight.placeholder = "Keterangan / Alarm...";
+                        inputRight.onkeydown = function(e) { if (e.key === "Enter") { e.preventDefault(); insertNewRowAfter(index); } };
+
+                        group.appendChild(inputLeft); group.appendChild(separator); group.appendChild(inputRight);
+                        topLine.appendChild(group);
                     }
 
-                    const inputLeft = document.createElement("input"); inputLeft.type = "text"; inputLeft.id = `inp-note-left-${index}`;
-                    inputLeft.className = "note-text-input-left"; inputLeft.value = leftText; inputLeft.placeholder = "Link / Data...";
-                    inputLeft.onkeydown = function(e) { if (e.key === "Enter") { e.preventDefault(); insertNewRowAfter(index); } };
-                    
-                    const separator = document.createElement("span"); separator.innerText = "|";
+                    const bottomActions = document.createElement("div");
+                    bottomActions.className = "admin-bottom-actions";
 
-                    const inputRight = document.createElement("input"); inputRight.type = "text"; inputRight.id = `inp-note-right-${index}`;
-                    inputRight.className = "note-text-input-right"; inputRight.value = rightText; inputRight.placeholder = "Keterangan / Alarm...";
-                    inputRight.onkeydown = function(e) { if (e.key === "Enter") { e.preventDefault(); insertNewRowAfter(index); } };
+                    const btnUp = document.createElement("button");
+                    btnUp.type = "button";
+                    btnUp.className = "btn-note-action";
+                    btnUp.innerHTML = '<i class="fa-solid fa-chevron-up"></i>';
+                    btnUp.title = "Geser ke atas";
+                    btnUp.disabled = (index === 0);
+                    btnUp.onclick = function(e) { e.stopPropagation(); geserBarisCatatanUtama(index, -1); };
 
-                    group.appendChild(inputLeft); group.appendChild(separator); group.appendChild(inputRight); rowDiv.appendChild(group);
+                    const btnDown = document.createElement("button");
+                    btnDown.type = "button";
+                    btnDown.className = "btn-note-action";
+                    btnDown.innerHTML = '<i class="fa-solid fa-chevron-down"></i>';
+                    btnDown.title = "Geser ke bawah";
+                    btnDown.disabled = (index === rawNotesLines.length - 1);
+                    btnDown.onclick = function(e) { e.stopPropagation(); geserBarisCatatanUtama(index, 1); };
 
-                    const deleteBtn = document.createElement("button"); deleteBtn.className = "btn-hapus-note";
-                    deleteBtn.innerHTML = '<i class="fa-solid fa-trash"></i>'; deleteBtn.title = "Hapus baris ini";
-                    deleteBtn.onclick = function(e) { e.stopPropagation(); hapusBarisCatatanUtama(index); }; rowDiv.appendChild(deleteBtn);
+                    const btnCat = document.createElement("button");
+                    btnCat.type = "button";
+                    btnCat.className = isCat ? "btn-note-action cat-active" : "btn-note-action";
+                    btnCat.innerHTML = isCat ? '<i class="fa-solid fa-folder-minus"></i> Batal Kat' : '<i class="fa-solid fa-folder-plus"></i> Kat';
+                    btnCat.title = isCat ? "Ubah kembali jadi baris biasa" : "Jadikan header kategori (minimize)";
+                    btnCat.onclick = function(e) { e.stopPropagation(); toggleJadikanKategori(index); };
+
+                    const deleteBtn = document.createElement("button");
+                    deleteBtn.type = "button";
+                    deleteBtn.className = "btn-note-action del-btn";
+                    deleteBtn.innerHTML = '<i class="fa-solid fa-trash"></i>';
+                    deleteBtn.title = "Hapus baris ini";
+                    deleteBtn.onclick = function(e) { e.stopPropagation(); hapusBarisCatatanUtama(index); };
+
+                    bottomActions.appendChild(btnUp);
+                    bottomActions.appendChild(btnDown);
+                    bottomActions.appendChild(btnCat);
+                    bottomActions.appendChild(deleteBtn);
+
+                    rowDiv.appendChild(topLine);
+                    rowDiv.appendChild(bottomActions);
                 } else {
-                    const displayWrapper = document.createElement("div"); 
-                    displayWrapper.className = "note-display-wrapper";
-                    
-                    if(text.includes("|")) {
-                        const parts = text.split("|");
-                        const linkIsi = parts[0].trim();
-                        const keteranganIsi = parts.slice(1).join("|").trim();
-                        
-                        displayWrapper.innerHTML = `<div style="width: 100%;"><div style="background: rgba(255, 153, 0, 0.15); color: #ff9900; border: 1px dashed rgba(255, 153, 0, 0.5); padding: 4px 8px; border-radius: 6px; font-size: 13px; font-weight: bold; width: 100%; text-align: center; letter-spacing: 0.5px;" title="${linkIsi} (Klik untuk menyalin)"><i class="fa-solid fa-user-tag" style="margin-right:6px;"></i>${keteranganIsi}</div></div>`;
-                        displayWrapper.innerHTML += `<i class="fa-regular fa-copy copy-hint-icon"></i>`; 
-                        
+                    if (isCat) {
+                        const catTitle = getCategoryTitle(text);
+                        const catKey = getCatKey(catTitle, index);
+                        const isMin = !!minimizedCats[catKey];
+                        sedangMinimize = isMin;
+
+                        rowDiv.className = "note-row category-row";
+                        rowDiv.appendChild(badge);
+
+                        const displayWrapper = document.createElement("div");
+                        displayWrapper.className = "note-display-wrapper";
+
+                        const boxOuter = document.createElement("div");
+                        boxOuter.style.width = "100%";
+                        boxOuter.style.minWidth = "0";
+
+                        const pipeBox = document.createElement("div");
+                        pipeBox.className = "note-pipe-box";
+
+                        const folderIcon = document.createElement("i");
+                        folderIcon.className = isMin ? "fa-solid fa-folder" : "fa-solid fa-folder-open";
+                        folderIcon.style.marginRight = "6px";
+
+                        pipeBox.appendChild(folderIcon);
+                        pipeBox.appendChild(document.createTextNode(catTitle || "(Kategori Kosong)"));
+                        boxOuter.appendChild(pipeBox);
+                        displayWrapper.appendChild(boxOuter);
+
+                        const arrowIcon = document.createElement("i");
+                        arrowIcon.className = isMin ? "fa-solid fa-caret-down cat-toggle-icon" : "fa-solid fa-caret-up cat-toggle-icon";
+                        displayWrapper.appendChild(arrowIcon);
+
                         rowDiv.appendChild(displayWrapper);
+                        rowDiv.onclick = function() { toggleCategoryMinimize(catKey); };
+                    } else {
+                        rowDiv.className = sedangMinimize ? "note-row hidden-by-cat" : "note-row";
+                        rowDiv.appendChild(badge);
+
+                        const displayWrapper = document.createElement("div"); 
+                        displayWrapper.className = "note-display-wrapper";
                         
-                        rowDiv.onclick = function() {
-                            if(linkIsi !== "") {
-                                window.eksekusiSalinTeks(linkIsi).then(() => { window.showToast(`Data/Link Disalin! ✨`); }); 
+                        if(text.includes("|")) {
+                            const parts = text.split("|");
+                            const linkIsi = parts[0].trim();
+                            const keteranganIsi = parts.slice(1).join("|").trim();
+                            
+                            const boxOuter = document.createElement("div");
+                            boxOuter.style.width = "100%";
+                            boxOuter.style.minWidth = "0";
+
+                            const pipeBox = document.createElement("div");
+                            pipeBox.className = "note-pipe-box";
+                            pipeBox.title = `${linkIsi} (Klik untuk menyalin)`;
+
+                            const userIcon = document.createElement("i");
+                            userIcon.className = "fa-solid fa-user-tag";
+                            userIcon.style.marginRight = "6px";
+
+                            pipeBox.appendChild(userIcon);
+                            pipeBox.appendChild(document.createTextNode(keteranganIsi));
+                            boxOuter.appendChild(pipeBox);
+                            displayWrapper.appendChild(boxOuter);
+
+                            const copyIcon = document.createElement("i");
+                            copyIcon.className = "fa-regular fa-copy copy-hint-icon";
+                            displayWrapper.appendChild(copyIcon);
+                            
+                            rowDiv.appendChild(displayWrapper);
+                            
+                            rowDiv.onclick = function() {
+                                if(linkIsi !== "") {
+                                    window.eksekusiSalinTeks(linkIsi).then(() => { window.showToast(`Data/Link Disalin! ✨`); }); 
+                                }
+                            };
+                        } else { 
+                            const textWrap = document.createElement("div");
+                            textWrap.style.minWidth = "0";
+                            const spanText = document.createElement("span");
+                            spanText.className = "text-before-pipe";
+                            if (text) {
+                                spanText.textContent = text;
+                            } else {
+                                spanText.style.color = "#555";
+                                spanText.textContent = "(Baris Kosong)";
                             }
-                        };
-                    } else { 
-                        displayWrapper.innerHTML = `<div><span class="text-before-pipe">${text || '<span style="color:#555;">(Baris Kosong)</span>'}</span></div>`; 
-                        displayWrapper.innerHTML += `<i class="fa-regular fa-copy copy-hint-icon"></i>`; 
-                        
-                        rowDiv.appendChild(displayWrapper);
-                        
-                        rowDiv.onclick = function() {
-                            if(text.trim() !== "") {
-                                window.eksekusiSalinTeks(text).then(() => { window.showToast(`Baris ${rowNum} Disalin! ✨`); }); 
-                            }
-                        };
+                            textWrap.appendChild(spanText);
+                            displayWrapper.appendChild(textWrap);
+
+                            const copyIcon = document.createElement("i");
+                            copyIcon.className = "fa-regular fa-copy copy-hint-icon";
+                            displayWrapper.appendChild(copyIcon);
+                            
+                            rowDiv.appendChild(displayWrapper);
+                            
+                            rowDiv.onclick = function() {
+                                if(text.trim() !== "") {
+                                    window.eksekusiSalinTeks(text).then(() => { window.showToast(`Baris ${rowNum} Disalin! ✨`); }); 
+                                }
+                            };
+                        }
                     }
                 }
                 container.appendChild(rowDiv);
@@ -717,11 +970,22 @@
         function packInputsToArray() {
             let lineArray = [];
             rawNotesLines.forEach((text, idx) => {
+                const elCat = document.getElementById(`inp-note-cat-${idx}`);
+                if (elCat) {
+                    lineArray.push("## " + elCat.value.trim());
+                    return;
+                }
                 const elLeft = document.getElementById(`inp-note-left-${idx}`);
                 const elRight = document.getElementById(`inp-note-right-${idx}`);
                 if (elLeft || elRight) {
                     let l = elLeft ? elLeft.value.trim() : ""; let r = elRight ? elRight.value.trim() : "";
-                    if (l === "" && r === "") { lineArray.push(""); } else { lineArray.push(l + " | " + r); }
+                    if (l === "" && r === "") {
+                        lineArray.push("");
+                    } else if (l.startsWith("##") && r === "") {
+                        lineArray.push(l);
+                    } else {
+                        lineArray.push(l + " | " + r);
+                    }
                 } else { 
                     lineArray.push(text);
                 }
@@ -731,6 +995,7 @@
 
         async function toggleAdminAccess() {
             const btnAdmin = document.getElementById("btnAdminAuth");
+            const btnAddCat = document.getElementById("btnAddCategory");
             const iconLock = document.getElementById("adminLockIcon");
 
             if (!isAdminAuthenticated) {
@@ -738,6 +1003,7 @@
                 if (inputPin === ADMIN_PIN) {
                     isAdminAuthenticated = true;
                     renderNotesList(rawNotesLines.join("\n"));
+                    if (btnAddCat) btnAddCat.style.display = "block";
                     btnAdmin.innerHTML = '<i class="fa-solid fa-cloud-upload-alt"></i> Simpan Perubahan &amp; Kunci';
                     btnAdmin.style.background = "#ff007f";
                     iconLock.className = "fa-solid fa-lock-open";
@@ -749,6 +1015,7 @@
                     window.simpanCatatanUtamaKeFirebase(combinedText);
                 }
                 isAdminAuthenticated = false;
+                if (btnAddCat) btnAddCat.style.display = "none";
                 btnAdmin.innerHTML = '<i class="fa-solid fa-key"></i> Unlock Admin &amp; Edit';
                 btnAdmin.style.background = "#1a1535";
                 iconLock.className = "fa-solid fa-lock";
