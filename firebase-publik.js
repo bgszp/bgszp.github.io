@@ -286,7 +286,6 @@ window.ALAMAT_TERPAKAI_GLOBAL = {};
 const alamatRef = ref(db, 'alamat_terpakai');
 onValue(alamatRef, (snapshot) => {
     window.ALAMAT_TERPAKAI_GLOBAL = snapshot.val() || {};
-    // Picu pembaruan daftar di index.html setiap kali ada perangkat lain memakai alamat
     if (typeof window.sinkronkanAlamat === "function") {
         window.sinkronkanAlamat();
     }
@@ -315,7 +314,7 @@ onValue(ipRef, (snapshot) => {
 
 window.simpanStatusIPFirebase = function(ip, status) {
     if (!ip || ip === "Memuat IP..." || ip === "Terputus") return;
-    const ipKey = ip.replace(/\./g, '_'); // Ubah titik jadi underscore untuk aturan Firebase
+    const ipKey = ip.replace(/\./g, '_');
     const targetRef = ref(db, 'riwayat_ip/' + ipKey);
     
     if (status === null) {
@@ -325,7 +324,7 @@ window.simpanStatusIPFirebase = function(ip, status) {
     } else {
         set(targetRef, {
             ip: ip,
-            status: status, // 'baik' atau 'buruk'
+            status: status,
             waktu: Date.now()
         }).then(() => {
             if(window.showToast) {
@@ -336,20 +335,56 @@ window.simpanStatusIPFirebase = function(ip, status) {
     }
 };
 
-// === 7. LOGIKA CATATAN LINK (LIVE REALTIME - TERPISAH) ===
+// === 7. LOGIKA CATATAN LINK (LIVE REALTIME + ROTASI & RESET GLOBAL) ===
 const refCatatanLink = ref(db, 'catatan_link');
 onValue(refCatatanLink, (snapshot) => {
     const data = snapshot.val();
-    const teks = data ? (typeof data === 'string' ? data : (data.content || "")) : "";
+    let teks = "";
+    let teksAsli = "";
+    if (data) {
+        if (typeof data === 'string') {
+            teks = data;
+            teksAsli = data;
+        } else {
+            teks = data.content || "";
+            teksAsli = (typeof data.originalContent === 'string') ? data.originalContent : teks;
+        }
+    }
     if (window.renderCatatanLinkDariFirebase) {
-        window.renderCatatanLinkDariFirebase(teks);
+        window.renderCatatanLinkDariFirebase(teks, teksAsli);
     }
 });
 
+// Simpan dari Mode Admin (memperbarui urutan aktif sekaligus patokan awal untuk Reset)
 window.simpanCatatanLinkKeFirebase = function(teksLink) {
-    set(refCatatanLink, { content: teksLink }).then(() => {
+    set(refCatatanLink, {
+        content: teksLink,
+        originalContent: teksLink
+    }).then(() => {
         if(window.showToast) window.showToast("Catatan Link Tersimpan secara Global! ☁️");
     }).catch(err => {
         alert("Gagal menyimpan Catatan Link ke Cloud: " + err.message);
+    });
+};
+
+// Simpan hasil rotasi klik (patokan originalContent tetap aman tidak berubah)
+window.rotasiCatatanLinkKeFirebase = function(teksBaru, teksAsli) {
+    update(refCatatanLink, {
+        content: teksBaru,
+        originalContent: teksAsli
+    }).catch(err => {
+        console.error("Gagal sinkron rotasi Catatan Link:", err);
+    });
+};
+
+// Kembalikan urutan ke patokan awal untuk semua HP
+window.resetUrutanCatatanLinkKeFirebase = function(teksAsli) {
+    set(refCatatanLink, {
+        content: teksAsli,
+        originalContent: teksAsli
+    }).then(() => {
+        if(window.showToast) window.showToast("Urutan Catatan Link direset ke awal! ↺");
+    }).catch(err => {
+        alert("Gagal mereset urutan: " + err.message);
     });
 };
