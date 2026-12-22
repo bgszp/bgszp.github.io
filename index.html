@@ -86,11 +86,63 @@
         .btn-note-action { background: #141026; border: 1px solid #3d3463; color: #d6c7ff; border-radius: 5px; font-size: 11px; padding: 3px 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; outline: none; }
         .btn-note-action:hover:not(:disabled) { border-color: #00ffcc; color: #00ffcc; }
         .btn-note-action:disabled { opacity: 0.3; cursor: not-allowed; }
+        .btn-note-action.add-btn { border-color: rgba(0, 255, 204, 0.45); color: #00ffcc; }
+        .btn-note-action.add-btn:hover { background: rgba(0, 255, 204, 0.18); }
         .btn-note-action.cat-active { border-color: #ff4a4a; color: #ff8a8a; background: rgba(255, 74, 74, 0.18); }
         .btn-note-action.del-btn { border-color: rgba(255, 74, 74, 0.45); color: #ff4a4a; }
         .btn-note-action.del-btn:hover { background: rgba(255, 74, 74, 0.2); border-color: #ff4a4a; color: #ff6b6b; }
         .btn-hapus-note { background: transparent; border: none; color: #ff4a4a; cursor: pointer; font-size: 16px; padding: 4px; transition: all 0.2s ease; outline: none; flex-shrink: 0; }
         .btn-hapus-note:hover { color: #ff007f; transform: scale(1.1); }
+
+        /* === OVERLAY FULL LAYAR CATATAN LINK === */
+        .overlay-full-link {
+            display: none;
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, #15102a, #0f0c1b);
+            z-index: 60;
+            padding: 12px;
+            flex-direction: column;
+            align-items: center;
+        }
+        .overlay-full-link-card {
+            width: 100%;
+            max-width: 900px;
+            height: 100%;
+            background: #121324;
+            border: 1px solid #3d3463;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .overlay-full-link-header {
+            background: #1a1535;
+            padding: 10px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #3d3463;
+            flex-shrink: 0;
+        }
+        .overlay-full-link-body {
+            flex: 1;
+            min-height: 0;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+        }
+        .overlay-full-link-body .notes-list-container {
+            flex: 1;
+            min-height: 0;
+            max-height: none;
+        }
+        .overlay-full-link-footer {
+            padding: 0 10px 10px 10px;
+            flex-shrink: 0;
+        }
 
         .wrapper-menu-server { width: 100%; max-width: 900px; margin-bottom: 10px; display: flex; flex-direction: row; gap: 15px; }
         .server-col { flex: 1; display: flex; flex-direction: column; }
@@ -368,7 +420,40 @@
         </div>
     </div>
 
-    <!-- === 10. TOMBOL KECIL & OVERLAY INFO MODEL === -->
+    <!-- === 10. CATATAN LINK (TAMPILAN FULL LAYAR) === -->
+    <div class="wrapper-menu-server">
+        <div class="server-col">
+            <div class="pemicu-menu-utama" onclick="toggleCatatanLink()" style="border-color: #00d2ff;">
+                <span>🔗 Catatan Link</span>
+                <span>▼</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="wadahCatatanLink" class="overlay-full-link">
+        <div class="overlay-full-link-card">
+            <div class="overlay-full-link-header">
+                <div style="font-size: 13px; font-weight: bold; color: #ff007f; text-align: left;">
+                    <i class="fa-solid fa-lock" id="adminLockIconLink"></i> CATATAN LINK
+                    <span id="syncStatusLink" style="font-size:10px; color:#aaa; margin-left:5px;">(Memuat...)</span>
+                </div>
+                <button type="button" onclick="toggleCatatanLink()" style="background: rgba(255, 74, 74, 0.15); border: 1px solid #ff4a4a; color: #ff4a4a; border-radius: 6px; padding: 4px 10px; font-size: 12px; font-weight: bold; cursor: pointer;">✕ Tutup</button>
+            </div>
+            <div class="overlay-full-link-body">
+                <div id="notesLinkContainer" class="notes-list-container"></div>
+            </div>
+            <div class="overlay-full-link-footer">
+                <button type="button" class="btn-add-category" id="btnAddCategoryLink" onclick="tambahKategoriCatatanLink()">
+                    <i class="fa-solid fa-folder-plus"></i> + Tambah Kategori
+                </button>
+                <button type="button" class="btn-admin-control" id="btnAdminAuthLink" onclick="toggleAdminAccessLink()">
+                    <i class="fa-solid fa-key"></i> Unlock Admin &amp; Edit
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- === 11. TOMBOL KECIL & OVERLAY INFO MODEL === -->
     <div style="width: 100%; max-width: 900px; display: flex; justify-content: flex-start; margin-top: 2px; margin-bottom: 20px;">
         <div onclick="toggleInfoModel()" title="Buka Info Model" style="width: 42px; height: 42px; background: #1a1535; border: 2px solid #ff9900; border-radius: 8px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #ff9900; font-size: 18px; box-shadow: 0 4px 12px rgba(255, 153, 0, 0.25); user-select: none;">
             <i class="fa-solid fa-mobile-screen-button"></i>
@@ -409,6 +494,21 @@
                     const iframe = wadah.querySelector('iframe');
                     if (iframe) iframe.setAttribute('src', ''); 
                 }
+            }
+        }
+
+        function toggleCatatanLink() {
+            const wadah = document.getElementById('wadahCatatanLink');
+            if (wadah.style.display === "none" || wadah.style.display === "") {
+                wadah.style.display = "flex";
+                document.body.style.overflow = "hidden";
+                if (!catatanLinkLoadedFromFirebase && rawLinkLines.length === 0) {
+                    const lokal = localStorage.getItem("catatan_link_backup") || "";
+                    renderLinkNotesList(lokal);
+                }
+            } else {
+                wadah.style.display = "none";
+                document.body.style.overflow = "";
             }
         }
 
@@ -457,9 +557,13 @@
                 }
             });
 
-            // Tutup juga overlay Info Model jika sedang terbuka
+            // Tutup juga overlay Info Model & Catatan Link jika sedang terbuka
             const infoWadah = document.getElementById('wadahInfoModel');
             if (infoWadah) infoWadah.style.display = "none";
+
+            const linkWadah = document.getElementById('wadahCatatanLink');
+            if (linkWadah) linkWadah.style.display = "none";
+            document.body.style.overflow = "";
 
             window.showToast("Semua menu ditutup! 🧹");
         }
@@ -595,6 +699,8 @@
         let DAFTAR_ALAMAT_FLAT = [];
         let INDEKS_ALAMAT_TERSEDIA = [];
         const ADMIN_PIN = "1234"; 
+
+        // State Catatan Utama
         let isAdminAuthenticated = false;
         let rawNotesLines = [];
         let minimizedCats = {};
@@ -602,6 +708,17 @@
             minimizedCats = JSON.parse(localStorage.getItem("catatan_utama_minimized") || "{}");
         } catch (e) {
             minimizedCats = {};
+        }
+
+        // State Catatan Link (Terpisah dari Catatan Utama)
+        let isAdminLinkAuthenticated = false;
+        let rawLinkLines = [];
+        let catatanLinkLoadedFromFirebase = false;
+        let minimizedLinkCats = {};
+        try {
+            minimizedLinkCats = JSON.parse(localStorage.getItem("catatan_link_minimized") || "{}");
+        } catch (e) {
+            minimizedLinkCats = {};
         }
 
         document.addEventListener("DOMContentLoaded", function() {
@@ -619,7 +736,20 @@
 
             muatDataCopas();
             updateIPAddress(); // Hanya panggil 1x saat halaman pertama dibuka
-            generateUserAuto(); 
+            generateUserAuto();
+
+            // Fallback lokal jika firebase-publik.js belum menyambungkan catatan_link
+            setTimeout(() => {
+                if (!catatanLinkLoadedFromFirebase) {
+                    const statusLabel = document.getElementById("syncStatusLink");
+                    if (statusLabel && !window.simpanCatatanLinkKeFirebase) {
+                        statusLabel.innerText = "(Mode Lokal 🟡)";
+                        statusLabel.style.color = "#f0ad4e";
+                    }
+                    const lokal = localStorage.getItem("catatan_link_backup") || "";
+                    renderLinkNotesList(lokal);
+                }
+            }, 1500);
         });
 
         // Otomatis cek IP baru saat HP selesai Mode Pesawat / kembali online
@@ -639,17 +769,7 @@
             }
         }
 
-        window.renderNotesListDariFirebase = function(fullText) {
-            if (isAdminAuthenticated) return;
-            const statusLabel = document.getElementById("syncStatus");
-            if(statusLabel) {
-                statusLabel.innerText = "(Realtime Aktif 🟢)";
-                statusLabel.style.color = "#00ffcc";
-            }
-            renderNotesList(fullText || "");
-        };
-
-        // === LOGIKA KATEGORI & URUTAN CATATAN UTAMA ===
+        // === HELPER BERSAMA UNTUK KATEGORI ===
         function isCategoryLine(text) {
             if (!text) return false;
             const t = text.trim();
@@ -680,6 +800,23 @@
         function getCatKey(title, index) {
             return title ? "cat_" + title.toLowerCase() : "cat_idx_" + index;
         }
+
+        function isEnterEvent(e) {
+            return e.key === "Enter" || e.keyCode === 13 || e.which === 13;
+        }
+
+        // ======================================================
+        // === LOGIKA CATATAN UTAMA (LIVE REALTIME FIREBASE) ====
+        // ======================================================
+        window.renderNotesListDariFirebase = function(fullText) {
+            if (isAdminAuthenticated) return;
+            const statusLabel = document.getElementById("syncStatus");
+            if(statusLabel) {
+                statusLabel.innerText = "(Realtime Aktif 🟢)";
+                statusLabel.style.color = "#00ffcc";
+            }
+            renderNotesList(fullText || "");
+        };
 
         function toggleCategoryMinimize(catKey) {
             minimizedCats[catKey] = !minimizedCats[catKey];
@@ -783,11 +920,12 @@
 
                         const inputCat = document.createElement("input");
                         inputCat.type = "text";
+                        inputCat.setAttribute("enterkeyhint", "enter");
                         inputCat.id = `inp-note-cat-${index}`;
                         inputCat.className = "note-text-input-cat";
                         inputCat.value = getCategoryTitle(text);
                         inputCat.placeholder = "Judul Kategori...";
-                        inputCat.onkeydown = function(e) { if (e.key === "Enter") { e.preventDefault(); insertNewRowAfter(index); } };
+                        inputCat.onkeydown = function(e) { if (isEnterEvent(e)) { e.preventDefault(); insertNewRowAfter(index); } };
                         topLine.appendChild(inputCat);
                     } else {
                         const group = document.createElement("div");
@@ -798,15 +936,25 @@
                             leftText = parts[0].trim(); rightText = parts.slice(1).join("|").trim();
                         }
 
-                        const inputLeft = document.createElement("input"); inputLeft.type = "text"; inputLeft.id = `inp-note-left-${index}`;
-                        inputLeft.className = "note-text-input-left"; inputLeft.value = leftText; inputLeft.placeholder = "Link / Data...";
-                        inputLeft.onkeydown = function(e) { if (e.key === "Enter") { e.preventDefault(); insertNewRowAfter(index); } };
+                        const inputLeft = document.createElement("input");
+                        inputLeft.type = "text";
+                        inputLeft.setAttribute("enterkeyhint", "enter");
+                        inputLeft.id = `inp-note-left-${index}`;
+                        inputLeft.className = "note-text-input-left";
+                        inputLeft.value = leftText;
+                        inputLeft.placeholder = "Link / Data...";
+                        inputLeft.onkeydown = function(e) { if (isEnterEvent(e)) { e.preventDefault(); insertNewRowAfter(index); } };
                         
                         const separator = document.createElement("span"); separator.innerText = "|";
 
-                        const inputRight = document.createElement("input"); inputRight.type = "text"; inputRight.id = `inp-note-right-${index}`;
-                        inputRight.className = "note-text-input-right"; inputRight.value = rightText; inputRight.placeholder = "Keterangan / Alarm...";
-                        inputRight.onkeydown = function(e) { if (e.key === "Enter") { e.preventDefault(); insertNewRowAfter(index); } };
+                        const inputRight = document.createElement("input");
+                        inputRight.type = "text";
+                        inputRight.setAttribute("enterkeyhint", "enter");
+                        inputRight.id = `inp-note-right-${index}`;
+                        inputRight.className = "note-text-input-right";
+                        inputRight.value = rightText;
+                        inputRight.placeholder = "Keterangan / Alarm...";
+                        inputRight.onkeydown = function(e) { if (isEnterEvent(e)) { e.preventDefault(); insertNewRowAfter(index); } };
 
                         group.appendChild(inputLeft); group.appendChild(separator); group.appendChild(inputRight);
                         topLine.appendChild(group);
@@ -814,6 +962,13 @@
 
                     const bottomActions = document.createElement("div");
                     bottomActions.className = "admin-bottom-actions";
+
+                    const btnAdd = document.createElement("button");
+                    btnAdd.type = "button";
+                    btnAdd.className = "btn-note-action add-btn";
+                    btnAdd.innerHTML = '<i class="fa-solid fa-plus"></i>';
+                    btnAdd.title = "Tambah baris kosong di bawah";
+                    btnAdd.onclick = function(e) { e.stopPropagation(); insertNewRowAfter(index); };
 
                     const btnUp = document.createElement("button");
                     btnUp.type = "button";
@@ -845,6 +1000,7 @@
                     deleteBtn.title = "Hapus baris ini";
                     deleteBtn.onclick = function(e) { e.stopPropagation(); hapusBarisCatatanUtama(index); };
 
+                    bottomActions.appendChild(btnAdd);
                     bottomActions.appendChild(btnUp);
                     bottomActions.appendChild(btnDown);
                     bottomActions.appendChild(btnCat);
@@ -964,7 +1120,10 @@
             newLines.splice(currentIndex + 1, 0, "");
             renderNotesList(newLines.join("\n"));
             const targetInput = document.getElementById(`inp-note-left-${currentIndex + 1}`);
-            if(targetInput) targetInput.focus();
+            if(targetInput) {
+                targetInput.focus();
+                targetInput.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            }
         }
 
         function packInputsToArray() {
@@ -1020,6 +1179,380 @@
                 btnAdmin.style.background = "#1a1535";
                 iconLock.className = "fa-solid fa-lock";
                 renderNotesList(combinedText);
+            }
+        }
+
+        // ======================================================
+        // === LOGIKA CATATAN LINK (FULL LAYAR & TERPISAH) ======
+        // ======================================================
+        window.renderCatatanLinkDariFirebase = function(fullText) {
+            catatanLinkLoadedFromFirebase = true;
+            if (isAdminLinkAuthenticated) return;
+            const statusLabel = document.getElementById("syncStatusLink");
+            if (statusLabel) {
+                statusLabel.innerText = "(Realtime Aktif 🟢)";
+                statusLabel.style.color = "#00ffcc";
+            }
+            const cleanText = fullText || "";
+            localStorage.setItem("catatan_link_backup", cleanText);
+            renderLinkNotesList(cleanText);
+        };
+
+        function toggleCategoryMinimizeLink(catKey) {
+            minimizedLinkCats[catKey] = !minimizedLinkCats[catKey];
+            localStorage.setItem("catatan_link_minimized", JSON.stringify(minimizedLinkCats));
+            renderLinkNotesList(rawLinkLines.join("\n"));
+        }
+
+        function geserBarisCatatanLink(index, arah) {
+            let newLines = packLinkInputsToArray();
+            const targetIndex = index + arah;
+            if (targetIndex < 0 || targetIndex >= newLines.length) return;
+            const temp = newLines[index];
+            newLines[index] = newLines[targetIndex];
+            newLines[targetIndex] = temp;
+            renderLinkNotesList(newLines.join("\n"));
+        }
+
+        function toggleJadikanKategoriLink(index) {
+            let newLines = packLinkInputsToArray();
+            const text = newLines[index] || "";
+            if (isCategoryLine(text)) {
+                const cleanTitle = getCategoryTitle(text);
+                newLines[index] = cleanTitle ? ` | ${cleanTitle}` : "";
+            } else {
+                let title = text.trim();
+                if (title.includes("|")) {
+                    const parts = title.split("|");
+                    const left = parts[0].trim();
+                    const right = parts.slice(1).join("|").trim();
+                    title = right ? right : left;
+                }
+                newLines[index] = "## " + title;
+            }
+            renderLinkNotesList(newLines.join("\n"));
+        }
+
+        function tambahKategoriCatatanLink() {
+            let newLines = packLinkInputsToArray();
+            if (newLines.length === 1 && newLines[0].trim() === "") {
+                newLines = ["## Kategori Baru"];
+            } else {
+                newLines.push("## Kategori Baru");
+            }
+            renderLinkNotesList(newLines.join("\n"));
+            const lastIdx = newLines.length - 1;
+            const targetInput = document.getElementById(`inp-link-cat-${lastIdx}`);
+            if (targetInput) {
+                targetInput.focus();
+                targetInput.select();
+            }
+            const container = document.getElementById("notesLinkContainer");
+            if (container) container.scrollTop = container.scrollHeight;
+        }
+
+        // Hapus baris Catatan Link: TIDAK masuk ke Alarm
+        function hapusBarisCatatanLink(currentIndex) {
+            let newLines = packLinkInputsToArray();
+            newLines.splice(currentIndex, 1);
+            renderLinkNotesList(newLines.join("\n"));
+        }
+
+        function insertNewRowAfterLink(currentIndex) {
+            let newLines = packLinkInputsToArray();
+            newLines.splice(currentIndex + 1, 0, "");
+            renderLinkNotesList(newLines.join("\n"));
+            const targetInput = document.getElementById(`inp-link-left-${currentIndex + 1}`);
+            if (targetInput) {
+                targetInput.focus();
+                targetInput.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            }
+        }
+
+        function packLinkInputsToArray() {
+            let lineArray = [];
+            rawLinkLines.forEach((text, idx) => {
+                const elCat = document.getElementById(`inp-link-cat-${idx}`);
+                if (elCat) {
+                    lineArray.push("## " + elCat.value.trim());
+                    return;
+                }
+                const elLeft = document.getElementById(`inp-link-left-${idx}`);
+                const elRight = document.getElementById(`inp-link-right-${idx}`);
+                if (elLeft || elRight) {
+                    let l = elLeft ? elLeft.value.trim() : ""; let r = elRight ? elRight.value.trim() : "";
+                    if (l === "" && r === "") {
+                        lineArray.push("");
+                    } else if (l.startsWith("##") && r === "") {
+                        lineArray.push(l);
+                    } else {
+                        lineArray.push(l + " | " + r);
+                    }
+                } else {
+                    lineArray.push(text);
+                }
+            });
+            return lineArray;
+        }
+
+        function renderLinkNotesList(fullText) {
+            const container = document.getElementById("notesLinkContainer");
+            if (!container) return;
+            container.innerHTML = "";
+            rawLinkLines = fullText.split("\n");
+            if (rawLinkLines.length === 0 || (rawLinkLines.length === 1 && rawLinkLines[0].trim() === "")) rawLinkLines = [""];
+
+            let sedangMinimize = false;
+
+            rawLinkLines.forEach((text, index) => {
+                const rowNum = index + 1;
+                const isCat = isCategoryLine(text);
+                const rowDiv = document.createElement("div");
+
+                const badge = document.createElement("div");
+                badge.className = "note-num-badge";
+                badge.innerText = String(rowNum);
+
+                if (isAdminLinkAuthenticated) {
+                    rowDiv.className = isCat ? "note-row admin-mode category-row" : "note-row admin-mode";
+
+                    const topLine = document.createElement("div");
+                    topLine.className = "admin-top-line";
+                    topLine.appendChild(badge);
+
+                    if (isCat) {
+                        const catTag = document.createElement("span");
+                        catTag.className = "cat-admin-tag";
+                        catTag.innerText = "KAT";
+                        topLine.appendChild(catTag);
+
+                        const inputCat = document.createElement("input");
+                        inputCat.type = "text";
+                        inputCat.setAttribute("enterkeyhint", "enter");
+                        inputCat.id = `inp-link-cat-${index}`;
+                        inputCat.className = "note-text-input-cat";
+                        inputCat.value = getCategoryTitle(text);
+                        inputCat.placeholder = "Judul Kategori...";
+                        inputCat.onkeydown = function(e) { if (isEnterEvent(e)) { e.preventDefault(); insertNewRowAfterLink(index); } };
+                        topLine.appendChild(inputCat);
+                    } else {
+                        const group = document.createElement("div");
+                        group.className = "admin-input-group";
+                        let leftText = text; let rightText = "";
+                        if (text.includes("|")) {
+                            const parts = text.split("|");
+                            leftText = parts[0].trim(); rightText = parts.slice(1).join("|").trim();
+                        }
+
+                        const inputLeft = document.createElement("input");
+                        inputLeft.type = "text";
+                        inputLeft.setAttribute("enterkeyhint", "enter");
+                        inputLeft.id = `inp-link-left-${index}`;
+                        inputLeft.className = "note-text-input-left";
+                        inputLeft.value = leftText;
+                        inputLeft.placeholder = "Link / Data...";
+                        inputLeft.onkeydown = function(e) { if (isEnterEvent(e)) { e.preventDefault(); insertNewRowAfterLink(index); } };
+
+                        const separator = document.createElement("span"); separator.innerText = "|";
+
+                        const inputRight = document.createElement("input");
+                        inputRight.type = "text";
+                        inputRight.setAttribute("enterkeyhint", "enter");
+                        inputRight.id = `inp-link-right-${index}`;
+                        inputRight.className = "note-text-input-right";
+                        inputRight.value = rightText;
+                        inputRight.placeholder = "Keterangan...";
+                        inputRight.onkeydown = function(e) { if (isEnterEvent(e)) { e.preventDefault(); insertNewRowAfterLink(index); } };
+
+                        group.appendChild(inputLeft); group.appendChild(separator); group.appendChild(inputRight);
+                        topLine.appendChild(group);
+                    }
+
+                    const bottomActions = document.createElement("div");
+                    bottomActions.className = "admin-bottom-actions";
+
+                    const btnAdd = document.createElement("button");
+                    btnAdd.type = "button";
+                    btnAdd.className = "btn-note-action add-btn";
+                    btnAdd.innerHTML = '<i class="fa-solid fa-plus"></i>';
+                    btnAdd.title = "Tambah baris kosong di bawah";
+                    btnAdd.onclick = function(e) { e.stopPropagation(); insertNewRowAfterLink(index); };
+
+                    const btnUp = document.createElement("button");
+                    btnUp.type = "button";
+                    btnUp.className = "btn-note-action";
+                    btnUp.innerHTML = '<i class="fa-solid fa-chevron-up"></i>';
+                    btnUp.title = "Geser ke atas";
+                    btnUp.disabled = (index === 0);
+                    btnUp.onclick = function(e) { e.stopPropagation(); geserBarisCatatanLink(index, -1); };
+
+                    const btnDown = document.createElement("button");
+                    btnDown.type = "button";
+                    btnDown.className = "btn-note-action";
+                    btnDown.innerHTML = '<i class="fa-solid fa-chevron-down"></i>';
+                    btnDown.title = "Geser ke bawah";
+                    btnDown.disabled = (index === rawLinkLines.length - 1);
+                    btnDown.onclick = function(e) { e.stopPropagation(); geserBarisCatatanLink(index, 1); };
+
+                    const btnCat = document.createElement("button");
+                    btnCat.type = "button";
+                    btnCat.className = isCat ? "btn-note-action cat-active" : "btn-note-action";
+                    btnCat.innerHTML = isCat ? '<i class="fa-solid fa-folder-minus"></i> Batal Kat' : '<i class="fa-solid fa-folder-plus"></i> Kat';
+                    btnCat.title = isCat ? "Ubah kembali jadi baris biasa" : "Jadikan header kategori (minimize)";
+                    btnCat.onclick = function(e) { e.stopPropagation(); toggleJadikanKategoriLink(index); };
+
+                    const deleteBtn = document.createElement("button");
+                    deleteBtn.type = "button";
+                    deleteBtn.className = "btn-note-action del-btn";
+                    deleteBtn.innerHTML = '<i class="fa-solid fa-trash"></i>';
+                    deleteBtn.title = "Hapus baris ini";
+                    deleteBtn.onclick = function(e) { e.stopPropagation(); hapusBarisCatatanLink(index); };
+
+                    bottomActions.appendChild(btnAdd);
+                    bottomActions.appendChild(btnUp);
+                    bottomActions.appendChild(btnDown);
+                    bottomActions.appendChild(btnCat);
+                    bottomActions.appendChild(deleteBtn);
+
+                    rowDiv.appendChild(topLine);
+                    rowDiv.appendChild(bottomActions);
+                } else {
+                    if (isCat) {
+                        const catTitle = getCategoryTitle(text);
+                        const catKey = getCatKey(catTitle, index);
+                        const isMin = !!minimizedLinkCats[catKey];
+                        sedangMinimize = isMin;
+
+                        rowDiv.className = "note-row category-row";
+                        rowDiv.appendChild(badge);
+
+                        const displayWrapper = document.createElement("div");
+                        displayWrapper.className = "note-display-wrapper";
+
+                        const boxOuter = document.createElement("div");
+                        boxOuter.style.width = "100%";
+                        boxOuter.style.minWidth = "0";
+
+                        const pipeBox = document.createElement("div");
+                        pipeBox.className = "note-pipe-box";
+
+                        const folderIcon = document.createElement("i");
+                        folderIcon.className = isMin ? "fa-solid fa-folder" : "fa-solid fa-folder-open";
+                        folderIcon.style.marginRight = "6px";
+
+                        pipeBox.appendChild(folderIcon);
+                        pipeBox.appendChild(document.createTextNode(catTitle || "(Kategori Kosong)"));
+                        boxOuter.appendChild(pipeBox);
+                        displayWrapper.appendChild(boxOuter);
+
+                        const arrowIcon = document.createElement("i");
+                        arrowIcon.className = isMin ? "fa-solid fa-caret-down cat-toggle-icon" : "fa-solid fa-caret-up cat-toggle-icon";
+                        displayWrapper.appendChild(arrowIcon);
+
+                        rowDiv.appendChild(displayWrapper);
+                        rowDiv.onclick = function() { toggleCategoryMinimizeLink(catKey); };
+                    } else {
+                        rowDiv.className = sedangMinimize ? "note-row hidden-by-cat" : "note-row";
+                        rowDiv.appendChild(badge);
+
+                        const displayWrapper = document.createElement("div");
+                        displayWrapper.className = "note-display-wrapper";
+
+                        if (text.includes("|")) {
+                            const parts = text.split("|");
+                            const linkIsi = parts[0].trim();
+                            const keteranganIsi = parts.slice(1).join("|").trim();
+
+                            const boxOuter = document.createElement("div");
+                            boxOuter.style.width = "100%";
+                            boxOuter.style.minWidth = "0";
+
+                            const pipeBox = document.createElement("div");
+                            pipeBox.className = "note-pipe-box";
+                            pipeBox.title = `${linkIsi} (Klik untuk menyalin)`;
+
+                            const linkIcon = document.createElement("i");
+                            linkIcon.className = "fa-solid fa-link";
+                            linkIcon.style.marginRight = "6px";
+
+                            pipeBox.appendChild(linkIcon);
+                            pipeBox.appendChild(document.createTextNode(keteranganIsi));
+                            boxOuter.appendChild(pipeBox);
+                            displayWrapper.appendChild(boxOuter);
+
+                            const copyIcon = document.createElement("i");
+                            copyIcon.className = "fa-regular fa-copy copy-hint-icon";
+                            displayWrapper.appendChild(copyIcon);
+
+                            rowDiv.appendChild(displayWrapper);
+
+                            rowDiv.onclick = function() {
+                                if (linkIsi !== "") {
+                                    window.eksekusiSalinTeks(linkIsi).then(() => { window.showToast(`Link Disalin! ✨`); });
+                                }
+                            };
+                        } else {
+                            const textWrap = document.createElement("div");
+                            textWrap.style.minWidth = "0";
+                            const spanText = document.createElement("span");
+                            spanText.className = "text-before-pipe";
+                            if (text) {
+                                spanText.textContent = text;
+                            } else {
+                                spanText.style.color = "#555";
+                                spanText.textContent = "(Baris Kosong)";
+                            }
+                            textWrap.appendChild(spanText);
+                            displayWrapper.appendChild(textWrap);
+
+                            const copyIcon = document.createElement("i");
+                            copyIcon.className = "fa-regular fa-copy copy-hint-icon";
+                            displayWrapper.appendChild(copyIcon);
+
+                            rowDiv.appendChild(displayWrapper);
+
+                            rowDiv.onclick = function() {
+                                if (text.trim() !== "") {
+                                    window.eksekusiSalinTeks(text).then(() => { window.showToast(`Baris ${rowNum} Disalin! ✨`); });
+                                }
+                            };
+                        }
+                    }
+                }
+                container.appendChild(rowDiv);
+            });
+        }
+
+        async function toggleAdminAccessLink() {
+            const btnAdmin = document.getElementById("btnAdminAuthLink");
+            const btnAddCat = document.getElementById("btnAddCategoryLink");
+            const iconLock = document.getElementById("adminLockIconLink");
+
+            if (!isAdminLinkAuthenticated) {
+                const inputPin = prompt("Masukkan PIN Keamanan Admin:");
+                if (inputPin === ADMIN_PIN) {
+                    isAdminLinkAuthenticated = true;
+                    renderLinkNotesList(rawLinkLines.join("\n"));
+                    if (btnAddCat) btnAddCat.style.display = "block";
+                    btnAdmin.innerHTML = '<i class="fa-solid fa-cloud-upload-alt"></i> Simpan Perubahan &amp; Kunci';
+                    btnAdmin.style.background = "#ff007f";
+                    iconLock.className = "fa-solid fa-lock-open";
+                    window.showToast("Mode Admin Catatan Link Terbuka! 🔓");
+                } else if (inputPin !== null) { alert("PIN Salah!"); }
+            } else {
+                const combinedText = packLinkInputsToArray().join("\n");
+                localStorage.setItem("catatan_link_backup", combinedText);
+                if (window.simpanCatatanLinkKeFirebase) {
+                    window.simpanCatatanLinkKeFirebase(combinedText);
+                } else {
+                    window.showToast("Tersimpan di HP (Lokal)! 💾");
+                }
+                isAdminLinkAuthenticated = false;
+                if (btnAddCat) btnAddCat.style.display = "none";
+                btnAdmin.innerHTML = '<i class="fa-solid fa-key"></i> Unlock Admin &amp; Edit';
+                btnAdmin.style.background = "#1a1535";
+                iconLock.className = "fa-solid fa-lock";
+                renderLinkNotesList(combinedText);
             }
         }
 
