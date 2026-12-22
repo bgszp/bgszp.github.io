@@ -112,6 +112,36 @@
         .btn-hapus-note { background: transparent; border: none; color: #ff4a4a; cursor: pointer; font-size: 16px; padding: 4px; transition: all 0.2s ease; outline: none; flex-shrink: 0; }
         .btn-hapus-note:hover { color: #ff007f; transform: scale(1.1); }
 
+        /* === KONTROL KATEGORI CATATAN PUBLIK 1 & 2 === */
+        .publik-kat-kontrol { display: flex; align-items: center; gap: 4px; min-width: 0; flex-shrink: 1; }
+        .select-kat-publik {
+            background: #141026; border: 1px solid #00ffcc; color: #00ffcc;
+            border-radius: 5px; font-size: 11px; font-weight: bold;
+            padding: 2px 6px; height: 24px; max-width: 122px; min-width: 74px;
+            outline: none; font-family: inherit; cursor: pointer;
+        }
+        .select-kat-publik option { background: #1a1535; color: #fff; }
+        .select-kat-publik.tema-biru { border-color: #00b4db; color: #00b4db; }
+        .btn-kat-publik {
+            background: rgba(0, 255, 204, 0.12); border: 1px solid #00ffcc; color: #00ffcc;
+            border-radius: 5px; width: 24px; height: 24px; padding: 0;
+            display: inline-flex; align-items: center; justify-content: center;
+            font-size: 11px; cursor: pointer; flex-shrink: 0;
+        }
+        .btn-kat-publik:hover { background: rgba(0, 255, 204, 0.25); }
+        .btn-kat-publik.tema-biru { background: rgba(0, 180, 219, 0.14); border-color: #00b4db; color: #00b4db; }
+        .btn-kat-publik.tema-biru:hover { background: rgba(0, 180, 219, 0.28); }
+        .btn-kat-publik.del { background: rgba(255, 74, 74, 0.12); border-color: rgba(255, 74, 74, 0.6); color: #ff4a4a; }
+        .btn-kat-publik.del:hover { background: rgba(255, 74, 74, 0.25); border-color: #ff4a4a; }
+        .badge-kat-publik-item {
+            display: inline-block; font-size: 9px; font-weight: bold;
+            padding: 1px 5px; border-radius: 4px; margin-left: 6px;
+            background: rgba(0, 255, 204, 0.14); color: #00ffcc; border: 1px solid rgba(0, 255, 204, 0.35);
+        }
+        .badge-kat-publik-item.tema-biru {
+            background: rgba(0, 180, 219, 0.14); color: #00b4db; border-color: rgba(0, 180, 219, 0.35);
+        }
+
         /* === OVERLAY FULL LAYAR (CATATAN UTAMA & CATATAN LINK) === */
         .overlay-full-link {
             display: none;
@@ -176,7 +206,7 @@
         }
         .btn-minimize-server:hover { background: #ff4a4a; color: #fff; box-shadow: 0 0 12px rgba(255, 74, 74, 0.6); transform: translateX(-50%) scale(1.1); }
 
-        .header-copas { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+        .header-copas { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 6px; }
         .btn-tambah-copas { background: #00ffcc; color: #0f0c1b; border: none; border-radius: 4px; font-size: 11px; font-weight: bold; cursor: pointer; padding: 4px 8px; }
         .btn-tambah-copas:hover { background: #00cca3; }
         .wadah-copas-tabel { width: 100%; min-height: 220px; max-height: 350px; overflow-y: auto; background: #141026; border: 1px solid #3d3463; border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 10px; }
@@ -360,7 +390,20 @@
     <div style="width: 100%; max-width: 900px;">
         <div id="wadahPublik" class="wadah-iframe-server" style="padding: 20px;">
             <div class="header-copas">
-                <div style="font-size: 13px; font-weight: bold; color: #00ffcc; text-align: left;"><i class="fa-solid fa-globe"></i> CATATAN PUBLIK</div>
+                <div style="font-size: 12px; font-weight: bold; color: #00ffcc; text-align: left; white-space: nowrap; flex-shrink: 0;">
+                    <i class="fa-solid fa-globe"></i> CATATAN PUBLIK
+                </div>
+                <div class="publik-kat-kontrol">
+                    <select id="selectKategoriPublik" class="select-kat-publik" onchange="pilihKategoriPublik(this.value)" title="Pilih kategori (pilihan lokal HP ini)">
+                        <option value="Umum">Umum</option>
+                    </select>
+                    <button type="button" class="btn-kat-publik" onclick="tambahKategoriPublik()" title="Tambah kategori baru">
+                        <i class="fa-solid fa-plus"></i>
+                    </button>
+                    <button type="button" class="btn-kat-publik del" onclick="hapusKategoriPublik()" title="Hapus kategori dipilih">
+                        <i class="fa-solid fa-trash"></i>
+                    </button>
+                </div>
             </div>
             <div style="display: flex; gap: 5px; margin-bottom: 8px;">
                 <input type="text" id="inputCatatanPublik" class="input-copas-ket" placeholder="Tulis catatan publik..." style="background: rgba(0,0,0,0.3); padding: 8px; border-radius: 6px; border: 1px solid #3d3463;">
@@ -432,7 +475,20 @@
     <div style="width: 100%; max-width: 900px;">
         <div id="wadahPublik2" class="wadah-iframe-server" style="padding: 20px;">
             <div class="header-copas">
-                <div style="font-size: 13px; font-weight: bold; color: #00b4db; text-align: left;"><i class="fa-solid fa-globe"></i> CATATAN PUBLIK 2</div>
+                <div style="font-size: 12px; font-weight: bold; color: #00b4db; text-align: left; white-space: nowrap; flex-shrink: 0;">
+                    <i class="fa-solid fa-globe"></i> CATATAN PUBLIK 2
+                </div>
+                <div class="publik-kat-kontrol">
+                    <select id="selectKategoriPublik2" class="select-kat-publik tema-biru" onchange="pilihKategoriPublik2(this.value)" title="Pilih kategori (pilihan lokal HP ini)">
+                        <option value="Umum">Umum</option>
+                    </select>
+                    <button type="button" class="btn-kat-publik tema-biru" onclick="tambahKategoriPublik2()" title="Tambah kategori baru">
+                        <i class="fa-solid fa-plus"></i>
+                    </button>
+                    <button type="button" class="btn-kat-publik del" onclick="hapusKategoriPublik2()" title="Hapus kategori dipilih">
+                        <i class="fa-solid fa-trash"></i>
+                    </button>
+                </div>
             </div>
             <div style="display: flex; gap: 5px; margin-bottom: 8px;">
                 <input type="text" id="inputCatatanPublik2" class="input-copas-ket" placeholder="Tulis catatan publik 2..." style="background: rgba(0,0,0,0.3); padding: 8px; border-radius: 6px; border: 1px solid #3d3463;">
