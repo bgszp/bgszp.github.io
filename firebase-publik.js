@@ -302,8 +302,6 @@ window.resetAlamatFirebase = function() {
     remove(ref(db, 'alamat_terpakai'));
 };
 
-
-
 // === 6. LOGIKA PENYIMPANAN STATUS IP GLOBAL ===
 window.DATA_IP_FIREBASE = {};
 
@@ -336,4 +334,22 @@ window.simpanStatusIPFirebase = function(ip, status) {
             }
         });
     }
+};
+
+// === 7. LOGIKA CATATAN LINK (LIVE REALTIME - TERPISAH) ===
+const refCatatanLink = ref(db, 'catatan_link');
+onValue(refCatatanLink, (snapshot) => {
+    const data = snapshot.val();
+    const teks = data ? (typeof data === 'string' ? data : (data.content || "")) : "";
+    if (window.renderCatatanLinkDariFirebase) {
+        window.renderCatatanLinkDariFirebase(teks);
+    }
+});
+
+window.simpanCatatanLinkKeFirebase = function(teksLink) {
+    set(refCatatanLink, { content: teksLink }).then(() => {
+        if(window.showToast) window.showToast("Catatan Link Tersimpan secara Global! ☁️");
+    }).catch(err => {
+        alert("Gagal menyimpan Catatan Link ke Cloud: " + err.message);
+    });
 };
