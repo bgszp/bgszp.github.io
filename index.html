@@ -33,8 +33,8 @@
         .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(100px); background: #00ffcc; color: #0f0c1b; padding: 10px 20px; border-radius: 20px; font-weight: bold; font-size: 14px; opacity: 0; z-index: 99; }
         .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
         .btn-admin-control { margin-top: 8px; padding: 8px 12px; font-size: 12px; font-weight: bold; border-radius: 6px; border: 1px solid #3d3463; background: #1a1535; color: #d6c7ff; cursor: pointer; width: 100%; }
-        .btn-add-category { display: none; margin-top: 8px; padding: 7px 12px; font-size: 12px; font-weight: bold; border-radius: 6px; border: 1px dashed #ff4a4a; background: rgba(255, 74, 74, 0.12); color: #ff8a8a; cursor: pointer; width: 100%; }
-        .btn-add-category:hover { background: rgba(255, 74, 74, 0.22); }
+        .btn-add-category { display: none; margin-top: 8px; padding: 7px 12px; font-size: 12px; font-weight: bold; border-radius: 6px; border: 1px dashed #ff3b6b; background: rgba(255, 59, 107, 0.14); color: #ff8aa8; cursor: pointer; width: 100%; }
+        .btn-add-category:hover { background: rgba(255, 59, 107, 0.25); }
         .notes-header-flex { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
         .notes-list-container { width: 100%; min-height: 0; max-height: 350px; overflow-y: auto; background: #141026; border: 1px solid #3d3463; border-radius: 8px; padding: 8px; text-align: left; }
         
@@ -43,18 +43,24 @@
         .note-row:hover { background: #251e4a; border-color: #00ffcc; box-shadow: 0 0 10px rgba(0, 255, 204, 0.25); transform: translateY(-1px); }
         .note-row:active { transform: scale(0.98); }
         .note-row.hidden-by-cat { display: none !important; }
-        .note-row.category-row { border: 1px solid #ff4a4a; background: rgba(255, 74, 74, 0.08); }
-        .note-row.category-row:hover { background: rgba(255, 74, 74, 0.16); border-color: #ff6b6b; box-shadow: 0 0 8px rgba(255, 74, 74, 0.3); }
+        .note-row.category-row { border: 1px solid #ff3b6b; background: rgba(255, 59, 107, 0.12); }
+        .note-row.category-row:hover { background: rgba(255, 59, 107, 0.2); border-color: #ff6b8f; box-shadow: 0 0 8px rgba(255, 59, 107, 0.35); }
         .note-row.admin-mode { cursor: default; background: #1e1233; border-color: #ff007f; flex-direction: column; align-items: stretch; gap: 5px; padding: 6px 7px; }
-        .note-row.admin-mode.category-row { background: #2a1220; border-color: #ff4a4a; }
+        .note-row.admin-mode.category-row { background: #2d1124; border-color: #ff3b6b; }
         .note-num-badge { background: rgba(0, 255, 204, 0.1); color: #00ffcc; border: 1px solid rgba(0, 255, 204, 0.3); padding: 2px 4px; border-radius: 5px; font-size: 10px; font-weight: 800; min-width: 22px; text-align: center; flex-shrink: 0; user-select: none; line-height: 1.3; }
-        .note-row.category-row .note-num-badge { background: rgba(255, 74, 74, 0.15); color: #ff8a8a; border-color: rgba(255, 74, 74, 0.4); }
+        .note-row.category-row .note-num-badge { background: rgba(255, 59, 107, 0.22); color: #ff8aa8; border-color: rgba(255, 59, 107, 0.55); }
         .note-row.admin-mode .note-num-badge { background: rgba(255, 0, 127, 0.15); color: #ff007f; border-color: rgba(255, 0, 127, 0.4); }
-        .note-row.admin-mode.category-row .note-num-badge { background: rgba(255, 74, 74, 0.2); color: #ff8a8a; border-color: rgba(255, 74, 74, 0.5); }
+        .note-row.admin-mode.category-row .note-num-badge { background: rgba(255, 59, 107, 0.25); color: #ff8aa8; border-color: rgba(255, 59, 107, 0.6); }
         
         .note-display-wrapper { flex: 1; min-width: 0; font-size: 14px; word-break: break-all; display: flex; align-items: center; justify-content: space-between; }
         .note-pipe-box { background: rgba(255, 153, 0, 0.15); color: #ff9900; border: 1px dashed rgba(255, 153, 0, 0.5); padding: 4px 8px; border-radius: 6px; font-size: 13px; font-weight: bold; width: 100%; text-align: center; letter-spacing: 0.4px; overflow: hidden; text-overflow: ellipsis; }
-        .note-row.category-row .note-pipe-box { background: rgba(255, 153, 0, 0.18); border-color: rgba(255, 153, 0, 0.65); }
+        .note-row.category-row .note-pipe-box {
+            background: linear-gradient(90deg, rgba(255, 0, 127, 0.26), rgba(255, 59, 107, 0.22));
+            color: #ffffff;
+            border: 1px solid rgba(255, 74, 118, 0.75);
+            text-shadow: 0 0 6px rgba(255, 0, 127, 0.4);
+        }
+        .cat-folder-icon { color: #ff7aa0; margin-right: 6px; }
         
         .text-before-pipe { color: #ffffff; font-weight: 600; word-break: break-all; }
         .text-after-pipe { 
@@ -73,7 +79,7 @@
 
         .copy-hint-icon { color: #6e678a; font-size: 13px; opacity: 0.5; transition: all 0.2s ease; flex-shrink: 0; margin-left: 6px; }
         .note-row:hover .copy-hint-icon { color: #00ffcc; opacity: 1; transform: scale(1.1); }
-        .cat-toggle-icon { color: #ff4a4a; font-size: 13px; width: 16px; text-align: center; flex-shrink: 0; margin-left: 6px; }
+        .cat-toggle-icon { color: #ff5c85; font-size: 13px; width: 16px; text-align: center; flex-shrink: 0; margin-left: 6px; }
         
         .admin-top-line { display: flex; align-items: center; gap: 5px; width: 100%; }
         .admin-bottom-actions { display: flex; justify-content: flex-end; align-items: center; gap: 5px; width: 100%; }
@@ -81,14 +87,14 @@
         .admin-input-group span { color: #ff007f; font-weight: bold; user-select: none; }
         .note-text-input-left { flex: 1; min-width: 0; background: rgba(0, 0, 0, 0.3); border: 1px dashed #ff007f; border-radius: 4px; outline: none; color: #fff; font-size: 13px; padding: 5px 8px; font-family: inherit; width: 100%; }
         .note-text-input-right { flex: 1; min-width: 0; background: rgba(0, 0, 0, 0.3); border: 1px dashed #ff007f; border-radius: 4px; outline: none; color: #8e85b3; font-style: italic; font-size: 13px; padding: 5px 8px; font-family: inherit; width: 100%; }
-        .note-text-input-cat { flex: 1; min-width: 0; background: rgba(0, 0, 0, 0.35); border: 1px dashed #ff4a4a; border-radius: 4px; outline: none; color: #ff9900; font-weight: bold; font-size: 13px; padding: 5px 8px; font-family: inherit; width: 100%; }
-        .cat-admin-tag { font-size: 9px; font-weight: bold; color: #ff8a8a; background: rgba(255, 74, 74, 0.18); border: 1px solid rgba(255, 74, 74, 0.45); border-radius: 4px; padding: 2px 5px; flex-shrink: 0; user-select: none; }
+        .note-text-input-cat { flex: 1; min-width: 0; background: rgba(255, 0, 127, 0.14); border: 1px dashed #ff3b6b; border-radius: 4px; outline: none; color: #ffb3c6; font-weight: bold; font-size: 13px; padding: 5px 8px; font-family: inherit; width: 100%; }
+        .cat-admin-tag { font-size: 9px; font-weight: bold; color: #ff8aa8; background: rgba(255, 59, 107, 0.22); border: 1px solid rgba(255, 59, 107, 0.55); border-radius: 4px; padding: 2px 5px; flex-shrink: 0; user-select: none; }
         .btn-note-action { background: #141026; border: 1px solid #3d3463; color: #d6c7ff; border-radius: 5px; font-size: 11px; padding: 3px 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; outline: none; }
         .btn-note-action:hover:not(:disabled) { border-color: #00ffcc; color: #00ffcc; }
         .btn-note-action:disabled { opacity: 0.3; cursor: not-allowed; }
         .btn-note-action.add-btn { border-color: rgba(0, 255, 204, 0.45); color: #00ffcc; }
         .btn-note-action.add-btn:hover { background: rgba(0, 255, 204, 0.18); }
-        .btn-note-action.cat-active { border-color: #ff4a4a; color: #ff8a8a; background: rgba(255, 74, 74, 0.18); }
+        .btn-note-action.cat-active { border-color: #ff3b6b; color: #ff8aa8; background: rgba(255, 59, 107, 0.2); }
         .btn-note-action.del-btn { border-color: rgba(255, 74, 74, 0.45); color: #ff4a4a; }
         .btn-note-action.del-btn:hover { background: rgba(255, 74, 74, 0.2); border-color: #ff4a4a; color: #ff6b6b; }
         .btn-hapus-note { background: transparent; border: none; color: #ff4a4a; cursor: pointer; font-size: 16px; padding: 4px; transition: all 0.2s ease; outline: none; flex-shrink: 0; }
@@ -120,10 +126,11 @@
         }
         .overlay-full-link-header {
             background: #1a1535;
-            padding: 10px 14px;
+            padding: 9px 12px;
             display: flex;
             justify-content: space-between;
             align-items: center;
+            gap: 8px;
             border-bottom: 1px solid #3d3463;
             flex-shrink: 0;
         }
@@ -420,7 +427,7 @@
         </div>
     </div>
 
-    <!-- === 10. CATATAN LINK (TAMPILAN FULL LAYAR) === -->
+    <!-- === 10. CATATAN LINK (TAMPILAN FULL LAYAR + ROTASI GLOBAL) === -->
     <div class="wrapper-menu-server">
         <div class="server-col">
             <div class="pemicu-menu-utama" onclick="toggleCatatanLink()" style="border-color: #00d2ff;">
@@ -433,11 +440,18 @@
     <div id="wadahCatatanLink" class="overlay-full-link">
         <div class="overlay-full-link-card">
             <div class="overlay-full-link-header">
-                <div style="font-size: 13px; font-weight: bold; color: #ff007f; text-align: left;">
-                    <i class="fa-solid fa-lock" id="adminLockIconLink"></i> CATATAN LINK
-                    <span id="syncStatusLink" style="font-size:10px; color:#aaa; margin-left:5px;">(Memuat...)</span>
+                <div style="min-width: 0; flex: 1; text-align: left;">
+                    <div style="font-size: 13px; font-weight: bold; color: #ff007f; line-height: 1.2;">
+                        <i class="fa-solid fa-lock" id="adminLockIconLink"></i> CATATAN LINK
+                    </div>
+                    <div id="syncStatusLink" style="font-size: 9px; color: #aaa; margin-top: 2px;">(Memuat...)</div>
                 </div>
-                <button type="button" onclick="toggleCatatanLink()" style="background: rgba(255, 74, 74, 0.15); border: 1px solid #ff4a4a; color: #ff4a4a; border-radius: 6px; padding: 4px 10px; font-size: 12px; font-weight: bold; cursor: pointer;">✕ Tutup</button>
+                <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
+                    <button type="button" onclick="resetUrutanCatatanLink()" title="Reset urutan ke posisi awal" style="background: rgba(0, 210, 255, 0.14); border: 1px solid #00d2ff; color: #00d2ff; border-radius: 6px; padding: 4px 9px; font-size: 11px; font-weight: bold; cursor: pointer;">
+                        <i class="fa-solid fa-rotate-left"></i> Reset
+                    </button>
+                    <button type="button" onclick="toggleCatatanLink()" style="background: rgba(255, 74, 74, 0.15); border: 1px solid #ff4a4a; color: #ff4a4a; border-radius: 6px; padding: 4px 10px; font-size: 11px; font-weight: bold; cursor: pointer;">✕ Tutup</button>
+                </div>
             </div>
             <div class="overlay-full-link-body">
                 <div id="notesLinkContainer" class="notes-list-container"></div>
@@ -504,6 +518,8 @@
                 document.body.style.overflow = "hidden";
                 if (!catatanLinkLoadedFromFirebase && rawLinkLines.length === 0) {
                     const lokal = localStorage.getItem("catatan_link_backup") || "";
+                    const lokalAsli = localStorage.getItem("catatan_link_original_backup");
+                    originalLinkText = (lokalAsli !== null) ? lokalAsli : lokal;
                     renderLinkNotesList(lokal);
                 }
             } else {
@@ -710,9 +726,10 @@
             minimizedCats = {};
         }
 
-        // State Catatan Link (Terpisah dari Catatan Utama)
+        // State Catatan Link (Terpisah dari Catatan Utama + Baseline Reset Global)
         let isAdminLinkAuthenticated = false;
         let rawLinkLines = [];
+        let originalLinkText = "";
         let catatanLinkLoadedFromFirebase = false;
         let minimizedLinkCats = {};
         try {
@@ -747,6 +764,8 @@
                         statusLabel.style.color = "#f0ad4e";
                     }
                     const lokal = localStorage.getItem("catatan_link_backup") || "";
+                    const lokalAsli = localStorage.getItem("catatan_link_original_backup");
+                    originalLinkText = (lokalAsli !== null) ? lokalAsli : lokal;
                     renderLinkNotesList(lokal);
                 }
             }, 1500);
@@ -1029,8 +1048,7 @@
                         pipeBox.className = "note-pipe-box";
 
                         const folderIcon = document.createElement("i");
-                        folderIcon.className = isMin ? "fa-solid fa-folder" : "fa-solid fa-folder-open";
-                        folderIcon.style.marginRight = "6px";
+                        folderIcon.className = isMin ? "fa-solid fa-folder cat-folder-icon" : "fa-solid fa-folder-open cat-folder-icon";
 
                         pipeBox.appendChild(folderIcon);
                         pipeBox.appendChild(document.createTextNode(catTitle || "(Kategori Kosong)"));
@@ -1183,20 +1201,101 @@
         }
 
         // ======================================================
-        // === LOGIKA CATATAN LINK (FULL LAYAR & TERPISAH) ======
+        // === LOGIKA CATATAN LINK (FULL LAYAR + ROTASI GLOBAL) =
         // ======================================================
-        window.renderCatatanLinkDariFirebase = function(fullText) {
+        window.renderCatatanLinkDariFirebase = function(fullText, originalText) {
             catatanLinkLoadedFromFirebase = true;
+            const cleanText = fullText || "";
+            originalLinkText = (typeof originalText === "string") ? originalText : cleanText;
+            localStorage.setItem("catatan_link_backup", cleanText);
+            localStorage.setItem("catatan_link_original_backup", originalLinkText);
+
             if (isAdminLinkAuthenticated) return;
             const statusLabel = document.getElementById("syncStatusLink");
             if (statusLabel) {
                 statusLabel.innerText = "(Realtime Aktif 🟢)";
                 statusLabel.style.color = "#00ffcc";
             }
-            const cleanText = fullText || "";
-            localStorage.setItem("catatan_link_backup", cleanText);
             renderLinkNotesList(cleanText);
         };
+
+        // Hitung batas grup kategori milik baris tertentu
+        function getLinkGroupBounds(lines, targetIdx) {
+            let start = 0;
+            for (let i = targetIdx - 1; i >= 0; i--) {
+                if (isCategoryLine(lines[i])) {
+                    start = i + 1;
+                    break;
+                }
+            }
+            let end = lines.length - 1;
+            for (let i = targetIdx + 1; i < lines.length; i++) {
+                if (isCategoryLine(lines[i])) {
+                    end = i - 1;
+                    break;
+                }
+            }
+            return { start, end };
+        }
+
+        // Rotasi KHUSUS jika yang diklik adalah baris link paling atas tepat di bawah judul kategori
+        function rotasiBarisTeratasDalamKategori(clickedIndex) {
+            const { start, end } = getLinkGroupBounds(rawLinkLines, clickedIndex);
+            const activeIndices = [];
+            for (let i = start; i <= end; i++) {
+                if (!isCategoryLine(rawLinkLines[i]) && rawLinkLines[i].trim() !== "") {
+                    activeIndices.push(i);
+                }
+            }
+
+            // Hanya berputar jika minimal 2 link dalam kategori & yang diklik adalah urutan paling atas
+            if (activeIndices.length < 2 || activeIndices[0] !== clickedIndex) {
+                return false;
+            }
+
+            const lastActiveIdx = activeIndices[activeIndices.length - 1];
+            const updatedLines = [...rawLinkLines];
+            const [movedItem] = updatedLines.splice(clickedIndex, 1);
+            updatedLines.splice(lastActiveIdx, 0, movedItem);
+
+            const combinedText = updatedLines.join("\n");
+            if (!originalLinkText && rawLinkLines.length > 0) {
+                originalLinkText = rawLinkLines.join("\n");
+            }
+
+            localStorage.setItem("catatan_link_backup", combinedText);
+            localStorage.setItem("catatan_link_original_backup", originalLinkText);
+            renderLinkNotesList(combinedText);
+
+            if (window.rotasiCatatanLinkKeFirebase) {
+                window.rotasiCatatanLinkKeFirebase(combinedText, originalLinkText);
+            }
+            return true;
+        }
+
+        function resetUrutanCatatanLink() {
+            if (isAdminLinkAuthenticated) {
+                window.showToast("Kunci mode Admin terlebih dahulu!");
+                return;
+            }
+            const sekarangText = rawLinkLines.join("\n");
+            if (sekarangText === originalLinkText) {
+                window.showToast("Urutan sudah di posisi awal! ✓");
+                return;
+            }
+            if (!confirm("Kembalikan urutan Catatan Link ke posisi awal untuk semua HP?")) {
+                return;
+            }
+
+            localStorage.setItem("catatan_link_backup", originalLinkText);
+            renderLinkNotesList(originalLinkText);
+
+            if (window.resetUrutanCatatanLinkKeFirebase) {
+                window.resetUrutanCatatanLinkKeFirebase(originalLinkText);
+            } else {
+                window.showToast("Urutan direset ke posisi awal! ↺");
+            }
+        }
 
         function toggleCategoryMinimizeLink(catKey) {
             minimizedLinkCats[catKey] = !minimizedLinkCats[catKey];
@@ -1437,8 +1536,7 @@
                         pipeBox.className = "note-pipe-box";
 
                         const folderIcon = document.createElement("i");
-                        folderIcon.className = isMin ? "fa-solid fa-folder" : "fa-solid fa-folder-open";
-                        folderIcon.style.marginRight = "6px";
+                        folderIcon.className = isMin ? "fa-solid fa-folder cat-folder-icon" : "fa-solid fa-folder-open cat-folder-icon";
 
                         pipeBox.appendChild(folderIcon);
                         pipeBox.appendChild(document.createTextNode(catTitle || "(Kategori Kosong)"));
@@ -1488,7 +1586,10 @@
 
                             rowDiv.onclick = function() {
                                 if (linkIsi !== "") {
-                                    window.eksekusiSalinTeks(linkIsi).then(() => { window.showToast(`Link Disalin! ✨`); });
+                                    window.eksekusiSalinTeks(linkIsi).then(() => {
+                                        const berputar = rotasiBarisTeratasDalamKategori(index);
+                                        window.showToast(berputar ? "Link Disalin & Dirotasi! 🔄" : "Link Disalin! ✨");
+                                    });
                                 }
                             };
                         } else {
@@ -1513,7 +1614,10 @@
 
                             rowDiv.onclick = function() {
                                 if (text.trim() !== "") {
-                                    window.eksekusiSalinTeks(text).then(() => { window.showToast(`Baris ${rowNum} Disalin! ✨`); });
+                                    window.eksekusiSalinTeks(text).then(() => {
+                                        const berputar = rotasiBarisTeratasDalamKategori(index);
+                                        window.showToast(berputar ? "Disalin & Dirotasi! 🔄" : `Baris ${rowNum} Disalin! ✨`);
+                                    });
                                 }
                             };
                         }
@@ -1541,7 +1645,9 @@
                 } else if (inputPin !== null) { alert("PIN Salah!"); }
             } else {
                 const combinedText = packLinkInputsToArray().join("\n");
+                originalLinkText = combinedText;
                 localStorage.setItem("catatan_link_backup", combinedText);
+                localStorage.setItem("catatan_link_original_backup", combinedText);
                 if (window.simpanCatatanLinkKeFirebase) {
                     window.simpanCatatanLinkKeFirebase(combinedText);
                 } else {
