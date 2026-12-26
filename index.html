@@ -41,6 +41,33 @@
             border-radius: 7px; border: 1px solid #38bdf8; background: #11182c; color: #e2e8f0; outline: none; font-family: inherit;
         }
         .select-cat-target option { background: #161d34; color: #fff; }
+        .select-filter-utama {
+            background: #141026;
+            border: 1px solid #4c4278;
+            color: #cbd5e1;
+            border-radius: 6px;
+            font-size: 11.5px;
+            font-weight: 700;
+            padding: 4px 7px;
+            max-width: 138px;
+            min-width: 78px;
+            outline: none;
+            font-family: inherit;
+            cursor: pointer;
+            text-overflow: ellipsis;
+        }
+        .select-filter-utama option {
+            background: #1a1535;
+            color: #ffffff;
+            font-weight: 600;
+        }
+        .select-filter-utama.filter-aktif {
+            background: rgba(0, 255, 204, 0.18);
+            border: 1.5px solid #00ffcc;
+            color: #ffffff;
+            text-shadow: 0 0 6px rgba(0, 255, 204, 0.45);
+            box-shadow: 0 0 8px rgba(0, 255, 204, 0.28);
+        }
         .btn-add-to-cat {
             padding: 7px 10px; font-size: 12px; font-weight: bold; border-radius: 7px;
             border: 1px solid #2dd4bf; background: rgba(45, 212, 191, 0.14); color: #5eead4;
@@ -479,13 +506,16 @@
         <div class="overlay-full-link-card">
             <div class="overlay-full-link-header">
                 <div style="min-width: 0; flex: 1; text-align: left;">
-                    <div id="headerTitleUtama" style="font-size: 13px; font-weight: bold; color: #ff007f; line-height: 1.2;">
+                    <div id="headerTitleUtama" style="font-size: 12.5px; font-weight: bold; color: #ff007f; line-height: 1.2; white-space: nowrap;">
                         <i class="fa-solid fa-lock" id="adminLockIcon"></i> CATATAN UTAMA
                     </div>
                     <div id="syncStatus" style="font-size: 9px; color: #aaa; margin-top: 2px;">(Memuat...)</div>
                 </div>
                 <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
-                    <button type="button" onclick="toggleCatatanUtama()" style="background: rgba(255, 74, 74, 0.15); border: 1px solid #ff4a4a; color: #ff4a4a; border-radius: 6px; padding: 4px 10px; font-size: 11px; font-weight: bold; cursor: pointer;">✕ Tutup</button>
+                    <select id="selectFilterCatUtama" class="select-filter-utama" onchange="pilihFilterKategoriUtama(this.value)" title="Pilih filter kategori (lokal HP ini)">
+                        <option value="__SEMUA__">Semua</option>
+                    </select>
+                    <button type="button" onclick="toggleCatatanUtama()" style="background: rgba(255, 74, 74, 0.15); border: 1px solid #ff4a4a; color: #ff4a4a; border-radius: 6px; padding: 4px 10px; font-size: 11px; font-weight: bold; cursor: pointer; white-space: nowrap;">✕ Tutup</button>
                 </div>
             </div>
             <div class="overlay-full-link-body">
@@ -969,7 +999,9 @@
 
         // State Catatan Utama
         let isAdminAuthenticated = false;
+        let catatanUtamaLoadedFromFirebase = false;
         let rawNotesLines = [];
+        let activeFilterCatUtama = localStorage.getItem("catatan_utama_filter_cat") || "__SEMUA__";
         let lastSelectedAdminCatTitle = localStorage.getItem("catatan_utama_admin_target_cat") || "";
         let lastSelectedGenUserCatTitle = localStorage.getItem("catatan_utama_genuser_target_cat") || "";
         let minimizedCats = {};
@@ -1087,6 +1119,7 @@
         // === LOGIKA CATATAN UTAMA (LIVE REALTIME FIREBASE) ====
         // ======================================================
         window.renderNotesListDariFirebase = function(fullText) {
+            catatanUtamaLoadedFromFirebase = true;
             if (isAdminAuthenticated) return;
             const statusLabel = document.getElementById("syncStatus");
             if(statusLabel) {
@@ -1096,15 +1129,65 @@
             renderNotesList(fullText || "");
         };
 
+        function pilihFilterKategoriUtama(nilaiBaru) {
+            const latestText = isAdminAuthenticated ? packInputsToArray().join("\n") : rawNotesLines.join("\n");
+            activeFilterCatUtama = nilaiBaru || "__SEMUA__";
+            localStorage.setItem("catatan_utama_filter_cat", activeFilterCatUtama);
+
+            // Selaraskan pilihan dropdown "+ Baris" di Mode Admin dengan kategori yang dipilih
+            if (activeFilterCatUtama !== "__SEMUA__") {
+                lastSelectedAdminCatTitle = activeFilterCatUtama;
+                localStorage.setItem("catatan_utama_admin_target_cat", lastSelectedAdminCatTitle);
+            }
+
+            renderNotesList(latestText);
+        }
+
         function perbaruiPilihanKategoriUtama(lines) {
             const daftarKat = [];
+            const seenTitles = new Set();
             lines.forEach((line, idx) => {
                 if (isCategoryLine(line)) {
-                    daftarKat.push({ index: idx, title: getCategoryTitle(line) || "(Kategori Kosong)" });
+                    const title = getCategoryTitle(line) || "(Kategori Kosong)";
+                    daftarKat.push({ index: idx, title: title });
                 }
             });
 
-            // 1. Update dropdown Mode Admin Catatan Utama
+            // 1. Update dropdown Filter Header Catatan Utama
+            const selectFilter = document.getElementById("selectFilterCatUtama");
+            if (selectFilter) {
+                selectFilter.innerHTML = "";
+                const optSemua = document.createElement("option");
+                optSemua.value = "__SEMUA__";
+                optSemua.textContent = "Semua";
+                selectFilter.appendChild(optSemua);
+
+                daftarKat.forEach(kat => {
+                    if (seenTitles.has(kat.title)) return;
+                    seenTitles.add(kat.title);
+                    const opt = document.createElement("option");
+                    opt.value = kat.title;
+                    opt.textContent = `📁 ${kat.title}`;
+                    selectFilter.appendChild(opt);
+                });
+
+                if (activeFilterCatUtama !== "__SEMUA__" && !seenTitles.has(activeFilterCatUtama)) {
+                    if (!catatanUtamaLoadedFromFirebase) {
+                        const optTemp = document.createElement("option");
+                        optTemp.value = activeFilterCatUtama;
+                        optTemp.textContent = `📁 ${activeFilterCatUtama}`;
+                        selectFilter.appendChild(optTemp);
+                    } else {
+                        activeFilterCatUtama = "__SEMUA__";
+                        localStorage.setItem("catatan_utama_filter_cat", activeFilterCatUtama);
+                    }
+                }
+
+                selectFilter.value = activeFilterCatUtama;
+                selectFilter.classList.toggle("filter-aktif", activeFilterCatUtama !== "__SEMUA__");
+            }
+
+            // 2. Update dropdown Mode Admin Catatan Utama
             const selectAdmin = document.getElementById("selectCatAdminUtama");
             if (selectAdmin) {
                 selectAdmin.innerHTML = "";
@@ -1119,6 +1202,10 @@
                     optTop.textContent = "⬆️ Paling Atas (Tanpa Kategori)";
                     selectAdmin.appendChild(optTop);
 
+                    const preferredTitle = (activeFilterCatUtama !== "__SEMUA__")
+                        ? activeFilterCatUtama
+                        : lastSelectedAdminCatTitle;
+
                     let matchedVal = String(daftarKat[0].index);
                     daftarKat.forEach(kat => {
                         const opt = document.createElement("option");
@@ -1126,18 +1213,18 @@
                         opt.dataset.title = kat.title;
                         opt.textContent = `📁 ${kat.title}`;
                         selectAdmin.appendChild(opt);
-                        if (lastSelectedAdminCatTitle && kat.title === lastSelectedAdminCatTitle) {
+                        if (preferredTitle && kat.title === preferredTitle) {
                             matchedVal = String(kat.index);
                         }
                     });
-                    if (lastSelectedAdminCatTitle === "__TOP__") {
+                    if (preferredTitle === "__TOP__") {
                         matchedVal = "-1";
                     }
                     selectAdmin.value = matchedVal;
                 }
             }
 
-            // 2. Update dropdown Auto Generate Username (masuk paling bawah di dalam kategori)
+            // 3. Update dropdown Auto Generate Username (masuk paling bawah di dalam kategori)
             const selectGen = document.getElementById("selectCatGenUser");
             if (selectGen) {
                 selectGen.innerHTML = "";
@@ -1193,8 +1280,14 @@
                 const catIdx = parseInt(val, 10);
                 if (!isNaN(catIdx) && catIdx >= 0 && catIdx < newLines.length && isCategoryLine(newLines[catIdx])) {
                     insertIdx = catIdx + 1;
+                    const targetCatTitle = getCategoryTitle(newLines[catIdx]) || "(Kategori Kosong)";
+                    // Jika sedang filter kategori lain, alihkan filter ke kategori tujuan agar baris baru langsung terlihat
+                    if (activeFilterCatUtama !== "__SEMUA__" && activeFilterCatUtama !== targetCatTitle) {
+                        activeFilterCatUtama = targetCatTitle;
+                        localStorage.setItem("catatan_utama_filter_cat", activeFilterCatUtama);
+                    }
                     // Pastikan kategori terbuka di Mode Admin agar baris baru langsung terlihat
-                    const catKey = getCatKey(getCategoryTitle(newLines[catIdx]), catIdx);
+                    const catKey = getCatKey(targetCatTitle, catIdx);
                     minimizedAdminCats[catKey] = false;
                     localStorage.setItem("catatan_utama_admin_minimized", JSON.stringify(minimizedAdminCats));
                 }
@@ -1231,6 +1324,8 @@
             let newLines = packInputsToArray();
             const targetIndex = index + arah;
             if (targetIndex < 0 || targetIndex >= newLines.length) return;
+            // Saat sedang filter kategori, cegah baris keluar menembus batas kategori
+            if (activeFilterCatUtama !== "__SEMUA__" && isCategoryLine(newLines[targetIndex])) return;
             const temp = newLines[index];
             newLines[index] = newLines[targetIndex];
             newLines[targetIndex] = temp;
@@ -1252,6 +1347,10 @@
                     title = right ? right : left;
                 }
                 newLines[index] = "## " + title;
+                if (activeFilterCatUtama !== "__SEMUA__") {
+                    activeFilterCatUtama = "__SEMUA__";
+                    localStorage.setItem("catatan_utama_filter_cat", activeFilterCatUtama);
+                }
             }
             renderNotesList(newLines.join("\n"));
         }
@@ -1262,6 +1361,11 @@
                 newLines = ["## Kategori Baru"];
             } else {
                 newLines.push("## Kategori Baru");
+            }
+            // Tampilkan semua kategori agar kategori baru langsung terlihat dan bisa langsung diberi nama
+            if (activeFilterCatUtama !== "__SEMUA__") {
+                activeFilterCatUtama = "__SEMUA__";
+                localStorage.setItem("catatan_utama_filter_cat", activeFilterCatUtama);
             }
             renderNotesList(newLines.join("\n"));
             const lastIdx = newLines.length - 1;
@@ -1297,13 +1401,48 @@
             rawNotesLines = fullText.split("\n");
             if(rawNotesLines.length === 0 || (rawNotesLines.length === 1 && rawNotesLines[0].trim() === "")) rawNotesLines = [""]; 
 
+            // Validasi filter kategori sebelum merender baris
+            if (activeFilterCatUtama !== "__SEMUA__" && (catatanUtamaLoadedFromFirebase || isAdminAuthenticated)) {
+                const adaKategori = rawNotesLines.some(line => {
+                    if (!isCategoryLine(line)) return false;
+                    const t = getCategoryTitle(line) || "(Kategori Kosong)";
+                    return t === activeFilterCatUtama;
+                });
+                if (!adaKategori) {
+                    activeFilterCatUtama = "__SEMUA__";
+                    localStorage.setItem("catatan_utama_filter_cat", activeFilterCatUtama);
+                }
+            }
+
+            const isFiltered = (activeFilterCatUtama !== "__SEMUA__");
+            let currentCatTitle = null;
             let sedangMinimize = false;
             let sedangMinimizeAdmin = false;
             let dalamKategoriAdmin = false;
+            let matchedFilteredCount = 0;
 
             rawNotesLines.forEach((text, index) => {
                 const rowNum = index + 1;
                 const isCat = isCategoryLine(text);
+                if (isCat) {
+                    currentCatTitle = getCategoryTitle(text) || "(Kategori Kosong)";
+                }
+
+                // Tentukan visibilitas terhadap filter kategori:
+                // - Baris di atas kategori pertama (currentCatTitle === null) SELALU tampil
+                // - Header kategori disembunyikan saat filter aktif agar bersih
+                // - Baris isi hanya tampil jika milik kategori yang dipilih
+                let hiddenByFilter = false;
+                if (isFiltered) {
+                    if (isCat) {
+                        hiddenByFilter = true;
+                    } else if (currentCatTitle !== null && currentCatTitle !== activeFilterCatUtama) {
+                        hiddenByFilter = true;
+                    } else if (currentCatTitle === activeFilterCatUtama) {
+                        matchedFilteredCount++;
+                    }
+                }
+
                 const rowDiv = document.createElement("div");
 
                 const badge = document.createElement("div");
@@ -1318,7 +1457,7 @@
                         sedangMinimizeAdmin = isMinAdmin;
                         dalamKategoriAdmin = true;
 
-                        rowDiv.className = "note-row admin-mode category-row";
+                        rowDiv.className = hiddenByFilter ? "note-row admin-mode category-row hidden-by-cat" : "note-row admin-mode category-row";
 
                         const topLine = document.createElement("div");
                         topLine.className = "admin-top-line";
@@ -1351,8 +1490,8 @@
                         rowDiv.appendChild(topLine);
                     } else {
                         let cls = "note-row admin-mode";
-                        if (dalamKategoriAdmin) cls += " admin-child-row";
-                        if (sedangMinimizeAdmin) cls += " hidden-by-cat";
+                        if (!isFiltered && dalamKategoriAdmin) cls += " admin-child-row";
+                        if (hiddenByFilter || (!isFiltered && sedangMinimizeAdmin)) cls += " hidden-by-cat";
                         rowDiv.className = cls;
 
                         const topLine = document.createElement("div");
@@ -1407,7 +1546,7 @@
                     btnUp.className = "btn-note-action";
                     btnUp.innerHTML = '<i class="fa-solid fa-chevron-up"></i>';
                     btnUp.title = "Geser ke atas";
-                    btnUp.disabled = (index === 0);
+                    btnUp.disabled = (index === 0) || (isFiltered && isCategoryLine(rawNotesLines[index - 1]));
                     btnUp.onclick = function(e) { e.stopPropagation(); geserBarisCatatanUtama(index, -1); };
 
                     const btnDown = document.createElement("button");
@@ -1415,7 +1554,7 @@
                     btnDown.className = "btn-note-action";
                     btnDown.innerHTML = '<i class="fa-solid fa-chevron-down"></i>';
                     btnDown.title = "Geser ke bawah";
-                    btnDown.disabled = (index === rawNotesLines.length - 1);
+                    btnDown.disabled = (index === rawNotesLines.length - 1) || (isFiltered && isCategoryLine(rawNotesLines[index + 1]));
                     btnDown.onclick = function(e) { e.stopPropagation(); geserBarisCatatanUtama(index, 1); };
 
                     const btnCat = document.createElement("button");
@@ -1446,7 +1585,7 @@
                         const isMin = !!minimizedCats[catKey];
                         sedangMinimize = isMin;
 
-                        rowDiv.className = "note-row category-row";
+                        rowDiv.className = hiddenByFilter ? "note-row category-row hidden-by-cat" : "note-row category-row";
                         rowDiv.appendChild(badge);
 
                         const displayWrapper = document.createElement("div");
@@ -1474,7 +1613,8 @@
                         rowDiv.appendChild(displayWrapper);
                         rowDiv.onclick = function() { toggleCategoryMinimize(catKey); };
                     } else {
-                        rowDiv.className = sedangMinimize ? "note-row hidden-by-cat" : "note-row";
+                        const shouldHide = isFiltered ? hiddenByFilter : sedangMinimize;
+                        rowDiv.className = shouldHide ? "note-row hidden-by-cat" : "note-row";
                         rowDiv.appendChild(badge);
 
                         const displayWrapper = document.createElement("div"); 
@@ -1543,6 +1683,13 @@
                 }
                 container.appendChild(rowDiv);
             });
+
+            if (isFiltered && matchedFilteredCount === 0) {
+                const emptyHint = document.createElement("div");
+                emptyHint.style.cssText = "color:#6e678a; font-size:12px; text-align:center; padding:16px 8px;";
+                emptyHint.textContent = `Belum ada catatan di kategori "${activeFilterCatUtama}".`;
+                container.appendChild(emptyHint);
+            }
 
             perbaruiPilihanKategoriUtama(rawNotesLines);
         }
