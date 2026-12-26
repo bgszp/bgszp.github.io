@@ -30,7 +30,7 @@
         .history-card { background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 12px; padding: 15px; width: 100%; max-height: 200px; overflow-y: auto; }
         .history-title { font-size: 13px; font-weight: bold; color: #aaa; margin-bottom: 10px; display: flex; justify-content: space-between; }
         .history-item { font-size: 12px; padding: 8px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); color: #ccc; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(100px); background: #00ffcc; color: #0f0c1b; padding: 10px 20px; border-radius: 20px; font-weight: bold; font-size: 14px; opacity: 0; z-index: 99; }
+        .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(100px); background: #00ffcc; color: #0f0c1b; padding: 10px 20px; border-radius: 20px; font-weight: bold; font-size: 14px; opacity: 0; z-index: 105; }
         .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
         .btn-admin-control { margin-top: 8px; padding: 8px 12px; font-size: 12px; font-weight: bold; border-radius: 6px; border: 1px solid #3d3463; background: #1a1535; color: #d6c7ff; cursor: pointer; width: 100%; }
         .btn-add-category { display: none; margin-top: 8px; padding: 7px 12px; font-size: 12px; font-weight: bold; border-radius: 6px; border: 1px dashed #ff3b6b; background: rgba(255, 59, 107, 0.14); color: #ff8aa8; cursor: pointer; width: 100%; }
@@ -290,6 +290,93 @@
             border-color: #ef4444;
         }
 
+        /* === MODAL KONFIRMASI HAPUS & SIMPAN KE ALARM === */
+        .modal-hapus-alarm-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(8, 6, 18, 0.78);
+            z-index: 95;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .modal-hapus-alarm-box {
+            width: 100%;
+            max-width: 320px;
+            background: #16142b;
+            border: 1px solid #38bdf8;
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75);
+            text-align: center;
+        }
+        .modal-hapus-alarm-title {
+            font-size: 14px;
+            font-weight: bold;
+            color: #ffffff;
+            margin-bottom: 8px;
+        }
+        .modal-hapus-alarm-preview {
+            background: #0f1021;
+            border: 1px dashed #3d3463;
+            border-radius: 7px;
+            padding: 7px 10px;
+            font-size: 12px;
+            color: #fbbf24;
+            font-weight: 600;
+            margin-bottom: 10px;
+            word-break: break-word;
+            max-height: 70px;
+            overflow-y: auto;
+        }
+        .modal-hapus-alarm-desc {
+            font-size: 12.5px;
+            color: #cbd5e1;
+            margin-bottom: 14px;
+        }
+        .modal-hapus-alarm-btns {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+        .btn-modal-alarm-ya {
+            flex: 1;
+            padding: 9px 8px;
+            border-radius: 8px;
+            border: 1px solid #f59e0b;
+            background: rgba(245, 158, 11, 0.2);
+            color: #fbbf24;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn-modal-alarm-ya:hover { background: rgba(245, 158, 11, 0.34); }
+        .btn-modal-alarm-tidak {
+            flex: 1;
+            padding: 9px 8px;
+            border-radius: 8px;
+            border: 1px solid #ef4444;
+            background: rgba(239, 68, 68, 0.2);
+            color: #fca5a5;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn-modal-alarm-tidak:hover { background: rgba(239, 68, 68, 0.34); }
+        .btn-modal-alarm-batal {
+            width: 100%;
+            padding: 8px;
+            border-radius: 8px;
+            border: 1px solid #334155;
+            background: #111326;
+            color: #94a3b8;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn-modal-alarm-batal:hover { color: #e2e8f0; border-color: #64748b; }
+
         /* === KONTROL KATEGORI CATATAN PUBLIK 1 & 2 === */
         .publik-kat-kontrol { display: flex; align-items: center; gap: 4px; min-width: 0; flex-shrink: 1; }
         .select-kat-publik {
@@ -535,6 +622,20 @@
                     <i class="fa-solid fa-key"></i> Unlock Admin &amp; Edit
                 </button>
             </div>
+        </div>
+    </div>
+
+    <!-- MODAL KONFIRMASI HAPUS CATATAN UTAMA (SIMPAN KE ALARM YA / TIDAK) -->
+    <div id="modalHapusAlarm" class="modal-hapus-alarm-overlay" onclick="if(event.target === this) tutupModalHapusAlarm()">
+        <div class="modal-hapus-alarm-box">
+            <div class="modal-hapus-alarm-title"><i class="fa-solid fa-trash-can" style="color: #f87171; margin-right: 6px;"></i>Hapus Catatan</div>
+            <div id="previewTeksHapusAlarm" class="modal-hapus-alarm-preview"></div>
+            <div class="modal-hapus-alarm-desc">Simpan catatan ini ke menu <b>Alarm</b> sebelum dihapus?</div>
+            <div class="modal-hapus-alarm-btns">
+                <button type="button" class="btn-modal-alarm-ya" onclick="konfirmasiHapusCatatanUtama(true)"><i class="fa-regular fa-bell"></i> Ya, Simpan</button>
+                <button type="button" class="btn-modal-alarm-tidak" onclick="konfirmasiHapusCatatanUtama(false)"><i class="fa-solid fa-trash"></i> Tidak, Hapus</button>
+            </div>
+            <button type="button" class="btn-modal-alarm-batal" onclick="tutupModalHapusAlarm()">Batal</button>
         </div>
     </div>
             
@@ -785,6 +886,7 @@
                 wadah.style.display = "flex";
                 document.body.style.overflow = "hidden";
             } else {
+                tutupModalHapusAlarm();
                 wadah.style.display = "none";
                 document.body.style.overflow = "";
             }
@@ -852,6 +954,8 @@
             });
 
             // Tutup juga overlay Info Model, Catatan Utama & Catatan Link jika sedang terbuka
+            tutupModalHapusAlarm();
+
             const infoWadah = document.getElementById('wadahInfoModel');
             if (infoWadah) infoWadah.style.display = "none";
 
@@ -1001,6 +1105,8 @@
         let isAdminAuthenticated = false;
         let catatanUtamaLoadedFromFirebase = false;
         let rawNotesLines = [];
+        let pendingDeleteNoteIndex = null;
+        let pendingDeleteAlarmText = "";
         let activeFilterCatUtama = localStorage.getItem("catatan_utama_filter_cat") || "__SEMUA__";
         let lastSelectedAdminCatTitle = localStorage.getItem("catatan_utama_admin_target_cat") || "";
         let lastSelectedGenUserCatTitle = localStorage.getItem("catatan_utama_genuser_target_cat") || "";
@@ -1378,19 +1484,65 @@
             if (container) container.scrollTop = container.scrollHeight;
         }
 
+        function tutupModalHapusAlarm() {
+            const modal = document.getElementById("modalHapusAlarm");
+            if (modal) modal.style.display = "none";
+            pendingDeleteNoteIndex = null;
+            pendingDeleteAlarmText = "";
+        }
+
+        function konfirmasiHapusCatatanUtama(simpanKeAlarm) {
+            if (pendingDeleteNoteIndex === null) {
+                tutupModalHapusAlarm();
+                return;
+            }
+            let newLines = packInputsToArray();
+            const idx = pendingDeleteNoteIndex;
+            const teksAlarm = pendingDeleteAlarmText;
+            tutupModalHapusAlarm();
+
+            if (simpanKeAlarm && teksAlarm) {
+                const tzOffset = new Date().getTimezoneOffset() * 60000;
+                const localISOTime = (new Date(Date.now() - tzOffset)).toISOString().slice(0, 16);
+                dataCopasTabel.push({ id: Date.now(), ket: teksAlarm, waktu: localISOTime });
+                simpanDataCopas();
+                renderDataCopas();
+                window.showToast("Dihapus & disimpan ke Alarm! ⏰");
+            } else {
+                window.showToast("Catatan dihapus! 🗑️");
+            }
+
+            if (idx >= 0 && idx < newLines.length) {
+                newLines.splice(idx, 1);
+            }
+            renderNotesList(newLines.join("\n"));
+        }
+
         function hapusBarisCatatanUtama(currentIndex) {
             let newLines = packInputsToArray();
-            const barisDihapus = newLines[currentIndex];
-            if (barisDihapus && !isCategoryLine(barisDihapus) && barisDihapus.includes('|')) {
-                const teksSetelahPipa = barisDihapus.substring(barisDihapus.indexOf('|') + 1).trim();
-                if (teksSetelahPipa !== "") {
-                    const tzOffset = new Date().getTimezoneOffset() * 60000;
-                    const localISOTime = (new Date(Date.now() - tzOffset)).toISOString().slice(0, 16);
-                    dataCopasTabel.push({ id: Date.now(), ket: teksSetelahPipa, waktu: localISOTime });
-                    simpanDataCopas(); renderDataCopas();
-                    window.showToast("Catatan dilempar ke Alarm! ⏰");
+            const barisDihapus = newLines[currentIndex] || "";
+            let teksAlarm = "";
+
+            if (barisDihapus && !isCategoryLine(barisDihapus)) {
+                if (barisDihapus.includes('|')) {
+                    teksAlarm = barisDihapus.substring(barisDihapus.indexOf('|') + 1).trim();
+                } else {
+                    teksAlarm = barisDihapus.trim();
                 }
             }
+
+            // Jika catatan berisi teks, tampilkan pilihan simpan ke Alarm (Ya / Tidak / Batal)
+            if (teksAlarm !== "") {
+                pendingDeleteNoteIndex = currentIndex;
+                pendingDeleteAlarmText = teksAlarm;
+                const previewEl = document.getElementById("previewTeksHapusAlarm");
+                if (previewEl) previewEl.textContent = teksAlarm;
+                const modal = document.getElementById("modalHapusAlarm");
+                if (modal) modal.style.display = "flex";
+                return;
+            }
+
+            // Baris kosong atau header kategori langsung dihapus
             newLines.splice(currentIndex, 1);
             renderNotesList(newLines.join("\n"));
         }
@@ -1420,9 +1572,9 @@
             let sedangMinimizeAdmin = false;
             let dalamKategoriAdmin = false;
             let matchedFilteredCount = 0;
+            let visibleRowCounter = 0;
 
             rawNotesLines.forEach((text, index) => {
-                const rowNum = index + 1;
                 const isCat = isCategoryLine(text);
                 if (isCat) {
                     currentCatTitle = getCategoryTitle(text) || "(Kategori Kosong)";
@@ -1443,11 +1595,16 @@
                     }
                 }
 
+                if (isFiltered && !hiddenByFilter) {
+                    visibleRowCounter++;
+                }
+
+                const displayRowNum = isFiltered ? visibleRowCounter : (index + 1);
                 const rowDiv = document.createElement("div");
 
                 const badge = document.createElement("div");
                 badge.className = "note-num-badge";
-                badge.innerText = String(rowNum);
+                badge.innerText = String(displayRowNum);
 
                 if(isAdminAuthenticated) {
                     if (isCat) {
@@ -1675,7 +1832,7 @@
                             
                             rowDiv.onclick = function() {
                                 if(text.trim() !== "") {
-                                    window.eksekusiSalinTeks(text).then(() => { window.showToast(`Baris ${rowNum} Disalin! ✨`); }); 
+                                    window.eksekusiSalinTeks(text).then(() => { window.showToast(`Baris ${displayRowNum} Disalin! ✨`); }); 
                                 }
                             };
                         }
@@ -1762,6 +1919,7 @@
                     window.showToast("Mode Admin Terbuka! 🔓");
                 } else if (inputPin !== null) { alert("PIN Salah!"); }
             } else {
+                tutupModalHapusAlarm();
                 const combinedText = packInputsToArray().join("\n");
                 if (window.simpanCatatanUtamaKeFirebase) {
                     window.simpanCatatanUtamaKeFirebase(combinedText);
