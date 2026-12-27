@@ -23,7 +23,7 @@
       --accent-red: #ef4444;
       --link-yellow: #ffd54f;
       --radius: 9px;
-      --cols: 22px minmax(0, 1.05fr) 38px minmax(0, 1.45fr) minmax(0, 0.95fr) 38px;
+      --cols: 22px minmax(0, 1.05fr) 38px minmax(0, 1.35fr) minmax(0, 1.1fr) 42px;
     }
 
     * {
@@ -318,9 +318,10 @@
       align-items: stretch;
       background: var(--accent-magenta);
       color: #fff;
-      font-size: 10.5px;
-      font-weight: 700;
-      letter-spacing: 0.15px;
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.25px;
       border: 1px solid rgba(255, 255, 255, 0.22);
       border-radius: 8px;
       overflow: hidden;
@@ -416,6 +417,8 @@
     }
 
     .cell-user {
+      justify-content: center;
+      text-align: center;
       font-weight: 700;
       color: #ffffff;
       font-size: 11px;
@@ -456,7 +459,8 @@
     }
 
     .cell-nomor {
-      justify-content: flex-start;
+      justify-content: center;
+      text-align: center;
       font-size: 10.5px;
       color: #e6e1fa;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -464,7 +468,8 @@
     }
 
     .cell-ket {
-      justify-content: flex-start;
+      justify-content: center;
+      text-align: center;
       font-size: 10.5px;
       color: #c7bfe8;
     }
@@ -729,7 +734,7 @@
 
     @media (max-width: 370px) {
       :root {
-        --cols: 20px minmax(0, 1fr) 34px minmax(0, 1.45fr) minmax(0, 0.9fr) 34px;
+        --cols: 20px minmax(0, 1fr) 34px minmax(0, 1.35fr) minmax(0, 1.1fr) 38px;
       }
       .col-header {
         font-size: 9.5px;
@@ -791,11 +796,11 @@
     <div class="table-wrap">
       <div class="col-header" id="colHeader">
         <div class="col-center">#</div>
-        <div class="col-left">User Name</div>
-        <div class="col-center">Cek</div>
-        <div class="col-left">Nomor</div>
-        <div class="col-left">Ket</div>
-        <div class="col-center">Pakai</div>
+        <div class="col-center">USER NAME</div>
+        <div class="col-center">CEK</div>
+        <div class="col-center">NOMOR</div>
+        <div class="col-center">KETERANGAN</div>
+        <div class="col-center">PAKAI</div>
       </div>
 
       <main class="list-container" id="accountList"></main>
@@ -1491,4 +1496,3 @@
   </script>
 </body>
 </html>
-```
