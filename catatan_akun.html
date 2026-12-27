@@ -1,0 +1,1495 @@
+```html
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Catatan Akun</title>
+  <style>
+    :root {
+      --bg: #0f0c1b;
+      --surface: #171329;
+      --surface-2: #1f1a36;
+      --surface-3: #282147;
+      --border: #322a54;
+      --border-col: rgba(255, 255, 255, 0.13);
+      --border-col-hdr: rgba(255, 255, 255, 0.28);
+      --border-dashed: rgba(255, 152, 0, 0.45);
+      --text: #f3f1ff;
+      --muted: #a39bc2;
+      --accent-magenta: #d81b60;
+      --accent-cyan: #00e5ff;
+      --accent-amber: #ffca28;
+      --accent-green: #22c55e;
+      --accent-red: #ef4444;
+      --link-yellow: #ffd54f;
+      --radius: 9px;
+      --cols: 22px minmax(0, 1.05fr) 38px minmax(0, 1.45fr) minmax(0, 0.95fr) 38px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      font-size: 13px;
+      line-height: 1.3;
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      max-width: 560px;
+      margin: 0 auto;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      border-left: 1px solid rgba(255, 255, 255, 0.05);
+      border-right: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    /* Top Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(15, 12, 27, 0.97);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 8px 8px;
+    }
+
+    .topbar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .brand-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-amber);
+      flex-shrink: 0;
+    }
+
+    .brand-dot.live {
+      background: var(--accent-green);
+    }
+
+    .brand-dot.error {
+      background: var(--accent-red);
+    }
+
+    .brand-title {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status-pill {
+      font-size: 9.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--accent-amber);
+      background: rgba(255, 202, 40, 0.12);
+      border: 1px solid rgba(255, 202, 40, 0.35);
+      padding: 2px 6px;
+      border-radius: 999px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .status-pill.live {
+      color: #4ade80;
+      background: rgba(34, 197, 94, 0.15);
+      border-color: rgba(74, 222, 128, 0.45);
+    }
+
+    .status-pill.error {
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.15);
+      border-color: rgba(239, 68, 68, 0.45);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 6px 9px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .btn:active {
+      opacity: 0.85;
+    }
+
+    .btn-primary {
+      background: var(--accent-magenta);
+      border-color: #f06292;
+      color: #fff;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border-color: var(--border);
+      color: var(--muted);
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+    }
+
+    /* 3 Category Tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      margin-bottom: 8px;
+    }
+
+    .tab-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      border-radius: 9px;
+      padding: 6px 4px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+    }
+
+    .tab-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      line-height: 1.15;
+      text-align: center;
+    }
+
+    .tab-count {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text);
+    }
+
+    .tab-btn.active[data-cat="digunakan"] {
+      background: rgba(216, 27, 96, 0.22);
+      border-color: #f06292;
+      color: #fff;
+    }
+    .tab-btn.active[data-cat="digunakan"] .tab-count {
+      background: #d81b60;
+      color: #fff;
+    }
+
+    .tab-btn.active[data-cat="siap"] {
+      background: rgba(34, 197, 94, 0.18);
+      border-color: #4ade80;
+      color: #fff;
+    }
+    .tab-btn.active[data-cat="siap"] .tab-count {
+      background: #16a34a;
+      color: #fff;
+    }
+
+    .tab-btn.active[data-cat="sudah"] {
+      background: rgba(0, 229, 255, 0.16);
+      border-color: #00e5ff;
+      color: #fff;
+    }
+    .tab-btn.active[data-cat="sudah"] .tab-count {
+      background: #0284c7;
+      color: #fff;
+    }
+
+    /* Search & Compact Filter Bar */
+    .search-row {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .search-input {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 12px;
+      padding: 6px 26px 6px 9px;
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent-cyan);
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 5px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      cursor: pointer;
+      display: none;
+      padding: 2px 4px;
+    }
+
+    .search-clear.visible {
+      display: block;
+    }
+
+    .filter-select {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 6px 5px;
+      outline: none;
+      flex-shrink: 0;
+    }
+
+    /* Shared Table Wrapper */
+    .table-wrap {
+      padding: 8px 6px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+
+    /* Header Kolom */
+    .col-header {
+      display: grid;
+      grid-template-columns: var(--cols);
+      align-items: stretch;
+      background: var(--accent-magenta);
+      color: #fff;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.15px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .col-header.cat-siap {
+      background: #15803d;
+    }
+
+    .col-header.cat-sudah {
+      background: #0369a1;
+    }
+
+    .col-header > div {
+      padding: 6px 4px;
+      border-right: 1px solid var(--border-col-hdr);
+      display: flex;
+      align-items: center;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .col-header > div:last-child {
+      border-right: none;
+    }
+
+    .col-center {
+      justify-content: center;
+      text-align: center;
+    }
+
+    .col-left {
+      justify-content: flex-start;
+      text-align: left;
+    }
+
+    /* List Container */
+    .list-container {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .acc-card {
+      background: var(--surface);
+      border: 1px dashed var(--border-dashed);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .acc-grid {
+      display: grid;
+      grid-template-columns: var(--cols);
+      align-items: stretch;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .acc-cell {
+      padding: 6px 4px;
+      border-right: 1px solid var(--border-col);
+      display: flex;
+      align-items: center;
+      min-width: 0;
+    }
+
+    .acc-cell:last-child {
+      border-right: none;
+    }
+
+    .cell-no {
+      justify-content: center;
+      font-size: 10.5px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .cell-copy {
+      cursor: pointer;
+    }
+
+    .cell-copy:active {
+      background: rgba(0, 229, 255, 0.18);
+    }
+
+    .cell-text {
+      display: block;
+      width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .cell-user {
+      font-weight: 700;
+      color: #ffffff;
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .cell-cek {
+      justify-content: center;
+      padding: 4px 2px;
+    }
+
+    .cek-btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      border-radius: 5px;
+      width: 100%;
+      max-width: 34px;
+      height: 22px;
+      padding: 0 2px;
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .cek-sk {
+      background: #9ca3af;
+      color: #111827;
+      border-radius: 3px;
+      padding: 0 3px;
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+    }
+
+    .cell-nomor {
+      justify-content: flex-start;
+      font-size: 10.5px;
+      color: #e6e1fa;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      letter-spacing: -0.3px;
+    }
+
+    .cell-ket {
+      justify-content: flex-start;
+      font-size: 10.5px;
+      color: #c7bfe8;
+    }
+
+    .cell-used {
+      justify-content: center;
+      padding: 4px 2px;
+    }
+
+    .used-pill {
+      appearance: none;
+      border: 1px solid rgba(0, 229, 255, 0.4);
+      background: rgba(0, 229, 255, 0.12);
+      color: var(--accent-cyan);
+      font-size: 10.5px;
+      font-weight: 700;
+      border-radius: 5px;
+      width: 100%;
+      max-width: 34px;
+      height: 22px;
+      padding: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Sub-row: Link + Quick Actions */
+    .acc-subrow {
+      padding: 5px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: rgba(0, 0, 0, 0.12);
+    }
+
+    .link-box {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .acc-link {
+      color: var(--link-yellow);
+      font-size: 11px;
+      font-weight: 600;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+    }
+
+    .no-link {
+      color: #6b638d;
+      font-size: 10.5px;
+      font-style: italic;
+    }
+
+    .row-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .mini-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface-3);
+      color: var(--text);
+      font-size: 10px;
+      font-weight: 600;
+      padding: 3px 6px;
+      border-radius: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .mini-btn.move-btn {
+      border-color: rgba(255, 202, 40, 0.45);
+      color: var(--accent-amber);
+      background: rgba(255, 202, 40, 0.08);
+    }
+
+    .mini-btn.del-btn {
+      border-color: rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.1);
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 30px 14px;
+      color: var(--muted);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .empty-state strong {
+      display: block;
+      color: var(--text);
+      margin-bottom: 4px;
+      font-size: 13px;
+    }
+
+    /* Footer hint */
+    .footer-hint {
+      padding: 8px 10px 14px;
+      font-size: 10.5px;
+      color: var(--muted);
+      text-align: center;
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 4, 12, 0.8);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      z-index: 60;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+    }
+
+    .modal-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 0 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .form-group.full {
+      grid-column: 1 / -1;
+    }
+
+    .form-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .form-input, .form-select {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 12.5px;
+      padding: 7px 9px;
+      outline: none;
+    }
+
+    .form-input:focus, .form-select:focus {
+      border-color: var(--accent-cyan);
+    }
+
+    .helper-note {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.4;
+      background: rgba(0, 229, 255, 0.06);
+      border: 1px solid rgba(0, 229, 255, 0.2);
+      border-radius: 8px;
+      padding: 8px;
+      margin-bottom: 10px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .move-options {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 10px 0;
+    }
+
+    .move-option-btn {
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: #111827;
+      color: #fff;
+      border: 1px solid var(--accent-cyan);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+      z-index: 80;
+      white-space: nowrap;
+      max-width: 92vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 370px) {
+      :root {
+        --cols: 20px minmax(0, 1fr) 34px minmax(0, 1.45fr) minmax(0, 0.9fr) 34px;
+      }
+      .col-header {
+        font-size: 9.5px;
+      }
+      .cell-user, .cell-nomor, .cell-ket {
+        font-size: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-row">
+        <div class="brand">
+          <span class="brand-dot" id="syncDot"></span>
+          <span class="brand-title">Catatan Akun</span>
+          <button type="button" class="status-pill" id="btnFirebase" title="Pengaturan Firebase Realtime Database">Firebase</button>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" class="btn btn-ghost" id="btnSync" title="Muat ulang dari Firebase">↻</button>
+          <button type="button" class="btn btn-primary" id="btnAdd">+ Tambah</button>
+        </div>
+      </div>
+
+      <!-- 3 Kategori Tampilan -->
+      <div class="tabs" role="tablist" aria-label="Kategori Akun">
+        <button type="button" class="tab-btn active" data-cat="digunakan" role="tab" aria-selected="true">
+          <span class="tab-label">1. Digunakan</span>
+          <span class="tab-count" id="count-digunakan">0</span>
+        </button>
+        <button type="button" class="tab-btn" data-cat="siap" role="tab" aria-selected="false">
+          <span class="tab-label">2. Siap Digunakan</span>
+          <span class="tab-count" id="count-siap">0</span>
+        </button>
+        <button type="button" class="tab-btn" data-cat="sudah" role="tab" aria-selected="false">
+          <span class="tab-label">3. Sudah Digunakan</span>
+          <span class="tab-count" id="count-sudah">0</span>
+        </button>
+      </div>
+
+      <!-- Search + Filter -->
+      <div class="search-row">
+        <div class="search-wrap">
+          <input type="text" id="searchInput" class="search-input" placeholder="Cari username, nomor, ket, atau link..." />
+          <button type="button" id="searchClear" class="search-clear" aria-label="Hapus pencarian">✕</button>
+        </div>
+        <select id="cekFilter" class="filter-select" aria-label="Filter status cek">
+          <option value="all">Semua Cek</option>
+          <option value="💲❌">💲❌</option>
+          <option value="💲">💲</option>
+          <option value="SK">SK</option>
+          <option value="❌">❌</option>
+          <option value="none">Kosong</option>
+        </select>
+      </div>
+    </header>
+
+    <div class="table-wrap">
+      <div class="col-header" id="colHeader">
+        <div class="col-center">#</div>
+        <div class="col-left">User Name</div>
+        <div class="col-center">Cek</div>
+        <div class="col-left">Nomor</div>
+        <div class="col-left">Ket</div>
+        <div class="col-center">Pakai</div>
+      </div>
+
+      <main class="list-container" id="accountList"></main>
+    </div>
+
+    <footer class="footer-hint">
+      Ketuk <strong>User Name</strong> / <strong>Nomor</strong> / <strong>Link</strong> untuk salin • Ketuk <strong>Cek</strong> ganti status • Ketuk <strong>Pakai</strong> (+1).
+    </footer>
+  </div>
+
+  <!-- Modal Tambah / Edit Akun -->
+  <div class="modal-backdrop" id="formModal" role="dialog" aria-modal="true" aria-labelledby="formModalTitle">
+    <div class="modal">
+      <div class="modal-title">
+        <span id="formModalTitle">Tambah Akun</span>
+        <button type="button" class="btn btn-ghost" id="btnCloseForm" style="padding:3px 8px;">✕</button>
+      </div>
+      <form id="accountForm">
+        <input type="hidden" id="fieldId" />
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="fieldUser">User Name</label>
+            <input type="text" id="fieldUser" class="form-input" placeholder="KRE_2701" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="fieldCek">Cek</label>
+            <select id="fieldCek" class="form-select">
+              <option value="">Kosong (-)</option>
+              <option value="💲">💲</option>
+              <option value="💲❌">💲❌</option>
+              <option value="❌">❌</option>
+              <option value="SK">SK</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="fieldNomor">Nomor</label>
+            <input type="text" id="fieldNomor" class="form-input" placeholder="63936132 0332" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="fieldKet">Ket</label>
+            <input type="text" id="fieldKet" class="form-input" placeholder="F7🇵🇭 / F7🇵🇭Cln" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="fieldUsed">Digunakan (x)</label>
+            <input type="number" id="fieldUsed" class="form-input" min="0" value="0" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="fieldCategory">Kategori</label>
+            <select id="fieldCategory" class="form-select">
+              <option value="digunakan">1. Digunakan</option>
+              <option value="siap">2. Siap Digunakan</option>
+              <option value="sudah">3. Sudah Digunakan</option>
+            </select>
+          </div>
+          <div class="form-group full">
+            <label class="form-label" for="fieldLink">Link (opsional)</label>
+            <input type="url" id="fieldLink" class="form-input" placeholder="https://shp.ee/..." />
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" id="btnCancelForm">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Pengaturan Firebase -->
+  <div class="modal-backdrop" id="firebaseModal" role="dialog" aria-modal="true" aria-labelledby="firebaseModalTitle">
+    <div class="modal">
+      <div class="modal-title">
+        <span id="firebaseModalTitle">Koneksi Firebase RTDB</span>
+        <button type="button" class="btn btn-ghost" id="btnCloseFirebase" style="padding:3px 8px;">✕</button>
+      </div>
+      <div class="helper-note">
+        Terhubung ke Firebase Realtime Database. Semua perubahan otomatis tersimpan ke cloud dan tersinkron saat halaman dibuka atau tombol <strong>↻</strong> ditekan.
+      </div>
+      <form id="firebaseForm">
+        <div class="form-grid">
+          <div class="form-group full">
+            <label class="form-label" for="fbUrlInput">Database URL</label>
+            <input type="url" id="fbUrlInput" class="form-input" required />
+          </div>
+          <div class="form-group full">
+            <label class="form-label" for="fbPathInput">Path Node Data</label>
+            <input type="text" id="fbPathInput" class="form-input" value="catatan_akun" required />
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" id="btnCancelFirebase">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan &amp; Sinkron</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Pindah Kategori -->
+  <div class="modal-backdrop" id="moveModal" role="dialog" aria-modal="true" aria-labelledby="moveModalTitle">
+    <div class="modal">
+      <div class="modal-title">
+        <span id="moveModalTitle">Pindah Kategori</span>
+        <button type="button" class="btn btn-ghost" id="btnCloseMove" style="padding:3px 8px;">✕</button>
+      </div>
+      <div style="font-size:12px;color:var(--muted);" id="moveAccountLabel"></div>
+      <div class="move-options">
+        <button type="button" class="move-option-btn" data-target="digunakan">
+          <span>1. Digunakan</span>
+          <span style="color:#f06292;">Aktif</span>
+        </button>
+        <button type="button" class="move-option-btn" data-target="siap">
+          <span>2. Siap Digunakan</span>
+          <span style="color:#4ade80;">Ready</span>
+        </button>
+        <button type="button" class="move-option-btn" data-target="sudah">
+          <span>3. Sudah Digunakan</span>
+          <span style="color:#00e5ff;">Selesai</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Hapus -->
+  <div class="modal-backdrop" id="deleteModal" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+    <div class="modal">
+      <div class="modal-title">
+        <span id="deleteModalTitle">Hapus Akun?</span>
+        <button type="button" class="btn btn-ghost" id="btnCloseDelete" style="padding:3px 8px;">✕</button>
+      </div>
+      <p style="margin:0 0 12px;color:var(--muted);font-size:12.5px;" id="deleteMessage"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="btnCancelDelete">Batal</button>
+        <button type="button" class="btn btn-danger" id="btnConfirmDelete">Hapus</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      // ============================================================
+      // KONFIGURASI FIREBASE REALTIME DATABASE
+      // ============================================================
+      const DEFAULT_FIREBASE_URL = "https://catatan-akun-1fb45-default-rtdb.asia-southeast1.firebasedatabase.app";
+      const DEFAULT_FIREBASE_PATH = "catatan_akun";
+
+      const STORAGE_DATA_KEY = "catatan_akun_data_v3";
+      const STORAGE_FB_KEY = "catatan_akun_fb_cfg_v3";
+
+      const CEK_CYCLE = ["", "💲", "💲❌", "❌", "SK"];
+      const CAT_LABELS = {
+        digunakan: "1. Digunakan",
+        siap: "2. Siap Digunakan",
+        sudah: "3. Sudah Digunakan"
+      };
+
+      // Data awal dari catatan pengguna (hanya dipakai jika database Firebase masih kosong/null)
+      const INITIAL_ACCOUNTS = [
+        { id: "a1", user: "KRE_2701", cek: "💲❌", nomor: "63936132 0332", ket: "F7🇵🇭", used: 4, link: "https://shp.ee/3w61a4q6ob8", category: "digunakan" },
+        { id: "a2", user: "Ygh_2702", cek: "💲", nomor: "63945146 8060", ket: "F7🇵🇭Cln", used: 4, link: "https://shp.ee/xjn5z1kv1kh", category: "digunakan" },
+        { id: "a3", user: "zvt_2703", cek: "SK", nomor: "", ket: "", used: 0, link: "", category: "digunakan" },
+        { id: "a4", user: "AuP_2704", cek: "", nomor: "63953594 2911", ket: "F7🇵🇭", used: 2, link: "https://shp.ee/cm464ajdw2f", category: "digunakan" },
+        { id: "a5", user: "Qzy_2705", cek: "", nomor: "63965357 7835", ket: "F7🇵🇭", used: 4, link: "https://shp.ee/k2hg191iiap", category: "digunakan" },
+        { id: "a6", user: "aXG_2706", cek: "", nomor: "63967827 4924", ket: "F7🇵🇭", used: 2, link: "https://shp.ee/k96swhotrde", category: "siap" },
+        { id: "a7", user: "WFC_2707", cek: "", nomor: "63997279 0768", ket: "F7🇵🇭", used: 3, link: "https://shp.ee/k2qnzycmatf", category: "siap" },
+        { id: "a8", user: "kvT_2708", cek: "", nomor: "63975827 7253", ket: "F7🇵🇭", used: 3, link: "https://shp.ee/8q2kgkzm67r", category: "siap" },
+        { id: "a9", user: "Tpd_2709", cek: "", nomor: "63975195 9544", ket: "F7🇵🇭", used: 2, link: "https://shp.ee/4w0lwufbdnq", category: "sudah" },
+        { id: "a10", user: "FtY_2710", cek: "", nomor: "08312426 6488", ket: "", used: 3, link: "https://shp.ee/3f4ly1wslbp", category: "sudah" },
+        { id: "a11", user: "ZZC_2711", cek: "", nomor: "63953550 4021", ket: "", used: 2, link: "https://shp.ee/53rudpyfr22", category: "sudah" }
+      ];
+
+      let fbConfig = loadFbConfig();
+      let accounts = loadLocalAccounts();
+      let activeCategory = "digunakan";
+      let searchQuery = "";
+      let cekFilter = "all";
+      let movingId = null;
+      let deletingId = null;
+      let toastTimer = null;
+
+      const listEl = document.getElementById("accountList");
+      const colHeaderEl = document.getElementById("colHeader");
+      const searchInputEl = document.getElementById("searchInput");
+      const searchClearEl = document.getElementById("searchClear");
+      const cekFilterEl = document.getElementById("cekFilter");
+      const toastEl = document.getElementById("toast");
+      const syncDotEl = document.getElementById("syncDot");
+      const btnFirebaseEl = document.getElementById("btnFirebase");
+
+      const formModal = document.getElementById("formModal");
+      const accountForm = document.getElementById("accountForm");
+      const formModalTitle = document.getElementById("formModalTitle");
+      const fieldId = document.getElementById("fieldId");
+      const fieldUser = document.getElementById("fieldUser");
+      const fieldCek = document.getElementById("fieldCek");
+      const fieldNomor = document.getElementById("fieldNomor");
+      const fieldKet = document.getElementById("fieldKet");
+      const fieldUsed = document.getElementById("fieldUsed");
+      const fieldCategory = document.getElementById("fieldCategory");
+      const fieldLink = document.getElementById("fieldLink");
+
+      const firebaseModal = document.getElementById("firebaseModal");
+      const firebaseForm = document.getElementById("firebaseForm");
+      const fbUrlInput = document.getElementById("fbUrlInput");
+      const fbPathInput = document.getElementById("fbPathInput");
+
+      const moveModal = document.getElementById("moveModal");
+      const moveAccountLabel = document.getElementById("moveAccountLabel");
+      const deleteModal = document.getElementById("deleteModal");
+      const deleteMessage = document.getElementById("deleteMessage");
+
+      function loadFbConfig() {
+        try {
+          const raw = localStorage.getItem(STORAGE_FB_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            return {
+              url: (parsed.url || DEFAULT_FIREBASE_URL).replace(/\/+$/, ""),
+              path: (parsed.path || DEFAULT_FIREBASE_PATH).replace(/^\/+|\/+$/g, "")
+            };
+          }
+        } catch (e) {}
+        return {
+          url: DEFAULT_FIREBASE_URL.replace(/\/+$/, ""),
+          path: DEFAULT_FIREBASE_PATH.replace(/^\/+|\/+$/g, "")
+        };
+      }
+
+      function saveFbConfig(cfg) {
+        fbConfig = {
+          url: (cfg.url || DEFAULT_FIREBASE_URL).trim().replace(/\/+$/, ""),
+          path: ((cfg.path || DEFAULT_FIREBASE_PATH).trim() || DEFAULT_FIREBASE_PATH).replace(/^\/+|\/+$/g, "")
+        };
+        try {
+          localStorage.setItem(STORAGE_FB_KEY, JSON.stringify(fbConfig));
+        } catch (e) {}
+      }
+
+      function loadLocalAccounts() {
+        try {
+          const raw = localStorage.getItem(STORAGE_DATA_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) return parsed;
+          }
+        } catch (e) {}
+        return INITIAL_ACCOUNTS.map((a) => Object.assign({}, a));
+      }
+
+      function saveLocalAccounts() {
+        try {
+          localStorage.setItem(STORAGE_DATA_KEY, JSON.stringify(accounts));
+        } catch (e) {}
+      }
+
+      function getFirebaseEndpoint() {
+        if (!fbConfig.url) return "";
+        return fbConfig.url + "/" + fbConfig.path + ".json";
+      }
+
+      function setSyncState(state, text) {
+        syncDotEl.className = "brand-dot" + (state ? " " + state : "");
+        btnFirebaseEl.className = "status-pill" + (state ? " " + state : "");
+        btnFirebaseEl.textContent = text;
+      }
+
+      async function pushToFirebase() {
+        saveLocalAccounts();
+        const endpoint = getFirebaseEndpoint();
+        if (!endpoint) return;
+        setSyncState("", "Menyimpan...");
+        try {
+          const res = await fetch(endpoint, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              initialized: true,
+              updatedAt: Date.now(),
+              items: accounts
+            })
+          });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          setSyncState("live", "● Firebase");
+        } catch (err) {
+          setSyncState("error", "Offline");
+          showToast("Gagal sinkron ke Firebase (tersimpan di lokal)");
+        }
+      }
+
+      async function pullFromFirebase(notify) {
+        const endpoint = getFirebaseEndpoint();
+        if (!endpoint) return;
+        setSyncState("", "Memuat...");
+        try {
+          const res = await fetch(endpoint);
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const data = await res.json();
+
+          if (data && typeof data === "object" && data.initialized) {
+            accounts = Array.isArray(data.items)
+              ? data.items.filter(Boolean)
+              : (data.items && typeof data.items === "object" ? Object.values(data.items).filter(Boolean) : []);
+            saveLocalAccounts();
+            render();
+            setSyncState("live", "● Firebase");
+            if (notify) showToast("Sinkron Firebase berhasil (" + accounts.length + " akun)");
+          } else if (Array.isArray(data)) {
+            accounts = data.filter(Boolean);
+            saveLocalAccounts();
+            render();
+            setSyncState("live", "● Firebase");
+            if (notify) showToast("Sinkron Firebase berhasil (" + accounts.length + " akun)");
+          } else if (data === null) {
+            // Node masih kosong -> inisialisasi dengan data awal
+            await pushToFirebase();
+            if (notify) showToast("Database Firebase diinisialisasi");
+          } else {
+            accounts = Object.values(data).filter((v) => v && typeof v === "object" && v.user);
+            saveLocalAccounts();
+            render();
+            setSyncState("live", "● Firebase");
+            if (notify) showToast("Sinkron Firebase berhasil");
+          }
+        } catch (err) {
+          setSyncState("error", "Offline");
+          if (notify) showToast("Gagal terhubung ke Firebase — cek Rules RTDB");
+        }
+      }
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove("show");
+        }, 1800);
+      }
+
+      function copyText(text, label) {
+        if (!text) return;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => {
+            showToast(label + " disalin: " + text);
+          }).catch(() => fallbackCopy(text, label));
+        } else {
+          fallbackCopy(text, label);
+        }
+      }
+
+      function fallbackCopy(text, label) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand("copy");
+          showToast(label + " disalin: " + text);
+        } catch (e) {
+          showToast("Gagal menyalin " + label);
+        }
+        document.body.removeChild(ta);
+      }
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function renderCekBadge(cek) {
+        if (!cek) return '<span style="color:#6b638d;">-</span>';
+        if (cek === "SK") return '<span class="cek-sk">SK</span>';
+        return escapeHtml(cek);
+      }
+
+      function updateCounts() {
+        const counts = { digunakan: 0, siap: 0, sudah: 0 };
+        accounts.forEach((a) => {
+          if (counts[a.category] !== undefined) counts[a.category]++;
+        });
+        document.getElementById("count-digunakan").textContent = counts.digunakan;
+        document.getElementById("count-siap").textContent = counts.siap;
+        document.getElementById("count-sudah").textContent = counts.sudah;
+      }
+
+      function render() {
+        updateCounts();
+
+        colHeaderEl.className = "col-header" +
+          (activeCategory === "siap" ? " cat-siap" : activeCategory === "sudah" ? " cat-sudah" : "");
+
+        const q = searchQuery.trim().toLowerCase();
+        const filtered = accounts.filter((item) => {
+          if (item.category !== activeCategory) return false;
+          if (cekFilter === "none" && item.cek !== "") return false;
+          if (cekFilter !== "all" && cekFilter !== "none" && item.cek !== cekFilter) return false;
+          if (!q) return true;
+          return (
+            (item.user || "").toLowerCase().includes(q) ||
+            (item.nomor || "").toLowerCase().includes(q) ||
+            (item.ket || "").toLowerCase().includes(q) ||
+            (item.link || "").toLowerCase().includes(q) ||
+            (item.cek || "").toLowerCase().includes(q)
+          );
+        });
+
+        if (filtered.length === 0) {
+          listEl.innerHTML =
+            '<div class="empty-state">' +
+              '<strong>Belum ada data di "' + escapeHtml(CAT_LABELS[activeCategory]) + '"</strong>' +
+              'Klik tombol <b>+ Tambah</b> di atas atau pindahkan akun dari kategori lain.' +
+            '</div>';
+          return;
+        }
+
+        listEl.innerHTML = filtered.map((item, idx) => {
+          const ketDisplay = item.ket ? "(" + escapeHtml(item.ket) + ")" : '<span style="color:#6b638d;">-</span>';
+          const nomorDisplay = item.nomor ? escapeHtml(item.nomor) : '<span style="color:#6b638d;">-</span>';
+          const usedDisplay = item.used > 0 ? item.used + "x" : "0x";
+          const linkHtml = item.link
+            ? '<a class="acc-link" href="' + escapeHtml(item.link) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(item.link) + '</a>'
+            : '<span class="no-link">Tanpa link</span>';
+
+          return (
+            '<article class="acc-card" data-id="' + escapeHtml(item.id) + '">' +
+              '<div class="acc-grid">' +
+                '<div class="acc-cell cell-no">' + (idx + 1) + '</div>' +
+                '<div class="acc-cell cell-copy cell-user" data-action="copy-user" title="' + escapeHtml(item.user) + '">' +
+                  '<span class="cell-text">' + escapeHtml(item.user) + '</span>' +
+                '</div>' +
+                '<div class="acc-cell cell-cek">' +
+                  '<button type="button" class="cek-btn" data-action="cycle-cek" title="Ketuk untuk ganti Cek">' + renderCekBadge(item.cek) + '</button>' +
+                '</div>' +
+                '<div class="acc-cell cell-copy cell-nomor" data-action="copy-nomor" title="' + escapeHtml(item.nomor) + '">' +
+                  '<span class="cell-text">' + nomorDisplay + '</span>' +
+                '</div>' +
+                '<div class="acc-cell cell-ket" title="' + escapeHtml(item.ket) + '">' +
+                  '<span class="cell-text">' + ketDisplay + '</span>' +
+                '</div>' +
+                '<div class="acc-cell cell-used">' +
+                  '<button type="button" class="used-pill" data-action="inc-used" title="Ketuk untuk +1 digunakan">' + usedDisplay + '</button>' +
+                '</div>' +
+              '</div>' +
+              '<div class="acc-subrow">' +
+                '<div class="link-box">' + linkHtml + '</div>' +
+                '<div class="row-actions">' +
+                  (item.link ? '<button type="button" class="mini-btn" data-action="copy-link">Salin</button>' : '') +
+                  '<button type="button" class="mini-btn move-btn" data-action="move">Pindah</button>' +
+                  '<button type="button" class="mini-btn" data-action="edit">Edit</button>' +
+                  '<button type="button" class="mini-btn del-btn" data-action="delete">✕</button>' +
+                '</div>' +
+              '</div>' +
+            '</article>'
+          );
+        }).join("");
+      }
+
+      // Tab switch
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab-btn").forEach((b) => {
+            b.classList.remove("active");
+            b.setAttribute("aria-selected", "false");
+          });
+          btn.classList.add("active");
+          btn.setAttribute("aria-selected", "true");
+          activeCategory = btn.getAttribute("data-cat");
+          render();
+        });
+      });
+
+      // Search & Filter
+      searchInputEl.addEventListener("input", () => {
+        searchQuery = searchInputEl.value;
+        searchClearEl.classList.toggle("visible", searchQuery.length > 0);
+        render();
+      });
+
+      searchClearEl.addEventListener("click", () => {
+        searchInputEl.value = "";
+        searchQuery = "";
+        searchClearEl.classList.remove("visible");
+        render();
+      });
+
+      cekFilterEl.addEventListener("change", () => {
+        cekFilter = cekFilterEl.value;
+        render();
+      });
+
+      // Delegated row actions
+      listEl.addEventListener("click", (e) => {
+        const target = e.target.closest("[data-action]");
+        if (!target) return;
+        const card = target.closest(".acc-card");
+        if (!card) return;
+        const id = card.getAttribute("data-id");
+        const item = accounts.find((a) => a.id === id);
+        if (!item) return;
+
+        const action = target.getAttribute("data-action");
+        if (action === "copy-user") {
+          copyText(item.user, "User Name");
+        } else if (action === "copy-nomor") {
+          if (item.nomor) copyText(item.nomor, "Nomor");
+        } else if (action === "copy-link") {
+          if (item.link) copyText(item.link, "Link");
+        } else if (action === "cycle-cek") {
+          const nextIdx = (CEK_CYCLE.indexOf(item.cek) + 1) % CEK_CYCLE.length;
+          item.cek = CEK_CYCLE[nextIdx];
+          render();
+          pushToFirebase();
+          showToast("Cek " + item.user + " → " + (item.cek || "Kosong"));
+        } else if (action === "inc-used") {
+          item.used = (Number(item.used) || 0) + 1;
+          render();
+          pushToFirebase();
+          showToast(item.user + " digunakan: " + item.used + "x");
+        } else if (action === "move") {
+          openMoveModal(item);
+        } else if (action === "edit") {
+          openFormModal(item);
+        } else if (action === "delete") {
+          openDeleteModal(item);
+        }
+      });
+
+      // Form modal
+      function openFormModal(item) {
+        if (item) {
+          formModalTitle.textContent = "Edit Akun";
+          fieldId.value = item.id;
+          fieldUser.value = item.user;
+          fieldCek.value = item.cek;
+          fieldNomor.value = item.nomor;
+          fieldKet.value = item.ket;
+          fieldUsed.value = item.used;
+          fieldCategory.value = item.category;
+          fieldLink.value = item.link;
+        } else {
+          formModalTitle.textContent = "Tambah Akun Baru";
+          fieldId.value = "";
+          fieldUser.value = "";
+          fieldCek.value = "";
+          fieldNomor.value = "";
+          fieldKet.value = "F7🇵🇭";
+          fieldUsed.value = 0;
+          fieldCategory.value = activeCategory;
+          fieldLink.value = "";
+        }
+        formModal.classList.add("open");
+        fieldUser.focus();
+      }
+
+      function closeFormModal() {
+        formModal.classList.remove("open");
+      }
+
+      document.getElementById("btnAdd").addEventListener("click", () => openFormModal(null));
+      document.getElementById("btnCloseForm").addEventListener("click", closeFormModal);
+      document.getElementById("btnCancelForm").addEventListener("click", closeFormModal);
+
+      accountForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const userVal = fieldUser.value.trim();
+        if (!userVal) return;
+
+        const payload = {
+          user: userVal,
+          cek: fieldCek.value,
+          nomor: fieldNomor.value.trim(),
+          ket: fieldKet.value.trim(),
+          used: Math.max(0, parseInt(fieldUsed.value, 10) || 0),
+          category: fieldCategory.value,
+          link: fieldLink.value.trim()
+        };
+
+        if (fieldId.value) {
+          const idx = accounts.findIndex((a) => a.id === fieldId.value);
+          if (idx !== -1) {
+            accounts[idx] = Object.assign({}, accounts[idx], payload);
+            showToast("Akun " + userVal + " diperbarui");
+          }
+        } else {
+          accounts.unshift(Object.assign({ id: "a" + Date.now() }, payload));
+          showToast("Akun " + userVal + " ditambahkan");
+        }
+
+        closeFormModal();
+        render();
+        pushToFirebase();
+      });
+
+      // Firebase config modal
+      function openFirebaseModal() {
+        fbUrlInput.value = fbConfig.url || DEFAULT_FIREBASE_URL;
+        fbPathInput.value = fbConfig.path || DEFAULT_FIREBASE_PATH;
+        firebaseModal.classList.add("open");
+      }
+
+      function closeFirebaseModal() {
+        firebaseModal.classList.remove("open");
+      }
+
+      btnFirebaseEl.addEventListener("click", openFirebaseModal);
+      document.getElementById("btnCloseFirebase").addEventListener("click", closeFirebaseModal);
+      document.getElementById("btnCancelFirebase").addEventListener("click", closeFirebaseModal);
+      document.getElementById("btnSync").addEventListener("click", () => pullFromFirebase(true));
+
+      firebaseForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        saveFbConfig({
+          url: fbUrlInput.value,
+          path: fbPathInput.value
+        });
+        closeFirebaseModal();
+        pullFromFirebase(true);
+      });
+
+      // Move modal
+      function openMoveModal(item) {
+        movingId = item.id;
+        moveAccountLabel.textContent = "Pilih kategori tujuan untuk " + item.user + " (saat ini di " + CAT_LABELS[item.category] + "):";
+        moveModal.classList.add("open");
+      }
+
+      function closeMoveModal() {
+        moveModal.classList.remove("open");
+        movingId = null;
+      }
+
+      document.getElementById("btnCloseMove").addEventListener("click", closeMoveModal);
+      moveModal.querySelectorAll(".move-option-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const targetCat = btn.getAttribute("data-target");
+          const item = accounts.find((a) => a.id === movingId);
+          if (item && targetCat) {
+            item.category = targetCat;
+            showToast(item.user + " dipindah ke " + CAT_LABELS[targetCat]);
+            closeMoveModal();
+            render();
+            pushToFirebase();
+          }
+        });
+      });
+
+      // Delete modal
+      function openDeleteModal(item) {
+        deletingId = item.id;
+        deleteMessage.textContent = "Yakin ingin menghapus akun " + item.user + " dari daftar ini?";
+        deleteModal.classList.add("open");
+      }
+
+      function closeDeleteModal() {
+        deleteModal.classList.remove("open");
+        deletingId = null;
+      }
+
+      document.getElementById("btnCloseDelete").addEventListener("click", closeDeleteModal);
+      document.getElementById("btnCancelDelete").addEventListener("click", closeDeleteModal);
+      document.getElementById("btnConfirmDelete").addEventListener("click", () => {
+        if (deletingId) {
+          const item = accounts.find((a) => a.id === deletingId);
+          accounts = accounts.filter((a) => a.id !== deletingId);
+          if (item) showToast("Akun " + item.user + " dihapus");
+          closeDeleteModal();
+          render();
+          pushToFirebase();
+        }
+      });
+
+      // Close modals on backdrop tap
+      [formModal, firebaseModal, moveModal, deleteModal].forEach((modal) => {
+        modal.addEventListener("click", (e) => {
+          if (e.target === modal) modal.classList.remove("open");
+        });
+      });
+
+      // Sinkron ulang saat kembali ke tab/aplikasi (tanpa polling interval berat)
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") {
+          pullFromFirebase(false);
+        }
+      });
+
+      render();
+      pullFromFirebase(false);
+    })();
+  </script>
+</body>
+</html>
+```
