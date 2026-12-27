@@ -16,7 +16,7 @@
       --border-dashed: rgba(255, 152, 0, 0.45);
       --text: #f3f1ff;
       --muted: #a39bc2;
-      --accent-magenta: #d81b60;
+      --accent-primary: #2563eb;
       --accent-cyan: #00e5ff;
       --accent-amber: #ffca28;
       --accent-green: #22c55e;
@@ -158,8 +158,8 @@
     }
 
     .btn-primary {
-      background: var(--accent-magenta);
-      border-color: #f06292;
+      background: var(--accent-primary);
+      border-color: #60a5fa;
       color: #fff;
     }
 
@@ -215,12 +215,12 @@
     }
 
     .tab-btn.active[data-cat="digunakan"] {
-      background: rgba(216, 27, 96, 0.22);
-      border-color: #f06292;
+      background: rgba(37, 99, 235, 0.24);
+      border-color: #60a5fa;
       color: #fff;
     }
     .tab-btn.active[data-cat="digunakan"] .tab-count {
-      background: #d81b60;
+      background: #2563eb;
       color: #fff;
     }
 
@@ -235,12 +235,12 @@
     }
 
     .tab-btn.active[data-cat="sudah"] {
-      background: rgba(0, 229, 255, 0.16);
-      border-color: #00e5ff;
+      background: rgba(217, 119, 6, 0.22);
+      border-color: #fbbf24;
       color: #fff;
     }
     .tab-btn.active[data-cat="sudah"] .tab-count {
-      background: #0284c7;
+      background: #b45309;
       color: #fff;
     }
 
@@ -316,7 +316,7 @@
       display: grid;
       grid-template-columns: var(--cols);
       align-items: stretch;
-      background: var(--accent-magenta);
+      background: var(--accent-primary);
       color: #fff;
       font-size: 10px;
       font-weight: 800;
@@ -332,7 +332,11 @@
     }
 
     .col-header.cat-sudah {
-      background: #0369a1;
+      background: #b45309;
+    }
+
+    .col-header.cat-deleted {
+      background: #7f1d1d;
     }
 
     .col-header > div {
@@ -372,6 +376,25 @@
       border: 1px dashed var(--border-dashed);
       border-radius: var(--radius);
       overflow: hidden;
+      transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .acc-card.moved-highlight {
+      background: rgba(0, 229, 255, 0.16);
+      border: 1.5px solid #38bdf8;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.55);
+    }
+
+    .moved-badge {
+      display: inline-block;
+      font-size: 9.5px;
+      font-weight: 800;
+      color: #0f172a;
+      background: #38bdf8;
+      padding: 1px 5px;
+      border-radius: 4px;
+      margin-right: 4px;
+      flex-shrink: 0;
     }
 
     .acc-grid {
@@ -563,6 +586,33 @@
       border-color: rgba(239, 68, 68, 0.35);
       color: #fca5a5;
       background: rgba(239, 68, 68, 0.1);
+    }
+
+    .mini-btn.sort-btn {
+      padding: 3px 5px;
+      border-color: rgba(0, 229, 255, 0.3);
+      color: var(--accent-cyan);
+      background: rgba(0, 229, 255, 0.08);
+      font-weight: 700;
+    }
+
+    .mini-btn.sort-btn:disabled {
+      opacity: 0.3;
+      cursor: default;
+    }
+
+    .mini-btn.restore-btn {
+      border-color: rgba(74, 222, 128, 0.45);
+      color: #4ade80;
+      background: rgba(34, 197, 94, 0.12);
+    }
+
+    .deleted-meta {
+      font-size: 10px;
+      color: #fca5a5;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     /* Empty State */
@@ -789,6 +839,7 @@
           <option value="SK">SK</option>
           <option value="❌">❌</option>
           <option value="none">Kosong</option>
+          <option value="deleted">🗑 Riwayat Hapus</option>
         </select>
       </div>
     </header>
@@ -908,7 +959,7 @@
       <div class="move-options">
         <button type="button" class="move-option-btn" data-target="digunakan">
           <span>1. Digunakan</span>
-          <span style="color:#f06292;">Aktif</span>
+          <span style="color:#60a5fa;">Aktif</span>
         </button>
         <button type="button" class="move-option-btn" data-target="siap">
           <span>2. Siap Digunakan</span>
@@ -916,7 +967,7 @@
         </button>
         <button type="button" class="move-option-btn" data-target="sudah">
           <span>3. Sudah Digunakan</span>
-          <span style="color:#00e5ff;">Selesai</span>
+          <span style="color:#fbbf24;">Selesai</span>
         </button>
       </div>
     </div>
@@ -948,6 +999,7 @@
       const DEFAULT_FIREBASE_PATH = "catatan_akun";
 
       const STORAGE_DATA_KEY = "catatan_akun_data_v3";
+      const STORAGE_DEL_KEY = "catatan_akun_deleted_v3";
       const STORAGE_FB_KEY = "catatan_akun_fb_cfg_v3";
 
       const CEK_CYCLE = ["", "💲", "💲❌", "❌", "SK"];
@@ -974,11 +1026,16 @@
 
       let fbConfig = loadFbConfig();
       let accounts = loadLocalAccounts();
+      let deletedHistory = loadLocalDeleted();
       let activeCategory = "digunakan";
       let searchQuery = "";
       let cekFilter = "all";
       let movingId = null;
       let deletingId = null;
+      let deletingPermanent = false;
+      let lastMovedId = null;
+      let lastMovedDir = "";
+      let movedTimer = null;
       let toastTimer = null;
 
       const listEl = document.getElementById("accountList");
@@ -1056,6 +1113,32 @@
         } catch (e) {}
       }
 
+      function loadLocalDeleted() {
+        try {
+          const raw = localStorage.getItem(STORAGE_DEL_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) return parsed;
+          }
+        } catch (e) {}
+        return [];
+      }
+
+      function saveLocalDeleted() {
+        try {
+          localStorage.setItem(STORAGE_DEL_KEY, JSON.stringify(deletedHistory));
+        } catch (e) {}
+      }
+
+      function formatDateTime(ts) {
+        const d = new Date(ts || Date.now());
+        const pad = (n) => String(n).padStart(2, "0");
+        return (
+          pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + "/" + d.getFullYear() +
+          " " + pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds())
+        );
+      }
+
       function getFirebaseEndpoint() {
         if (!fbConfig.url) return "";
         return fbConfig.url + "/" + fbConfig.path + ".json";
@@ -1069,6 +1152,7 @@
 
       async function pushToFirebase() {
         saveLocalAccounts();
+        saveLocalDeleted();
         const endpoint = getFirebaseEndpoint();
         if (!endpoint) return;
         setSyncState("", "Menyimpan...");
@@ -1079,7 +1163,8 @@
             body: JSON.stringify({
               initialized: true,
               updatedAt: Date.now(),
-              items: accounts
+              items: accounts,
+              deletedHistory: deletedHistory
             })
           });
           if (!res.ok) throw new Error("HTTP " + res.status);
@@ -1103,7 +1188,11 @@
             accounts = Array.isArray(data.items)
               ? data.items.filter(Boolean)
               : (data.items && typeof data.items === "object" ? Object.values(data.items).filter(Boolean) : []);
+            deletedHistory = Array.isArray(data.deletedHistory)
+              ? data.deletedHistory.filter(Boolean)
+              : (data.deletedHistory && typeof data.deletedHistory === "object" ? Object.values(data.deletedHistory).filter(Boolean) : []);
             saveLocalAccounts();
+            saveLocalDeleted();
             render();
             setSyncState("live", "● Firebase");
             if (notify) showToast("Sinkron Firebase berhasil (" + accounts.length + " akun)");
@@ -1193,10 +1282,76 @@
       function render() {
         updateCounts();
 
+        const q = searchQuery.trim().toLowerCase();
+
+        // Mode Riwayat Hapus
+        if (cekFilter === "deleted") {
+          colHeaderEl.className = "col-header cat-deleted";
+          const filteredDel = deletedHistory.filter((item) => {
+            if (!q) return true;
+            return (
+              (item.user || "").toLowerCase().includes(q) ||
+              (item.nomor || "").toLowerCase().includes(q) ||
+              (item.ket || "").toLowerCase().includes(q) ||
+              (item.link || "").toLowerCase().includes(q) ||
+              (item.deletedAtText || "").toLowerCase().includes(q)
+            );
+          });
+
+          if (filteredDel.length === 0) {
+            listEl.innerHTML =
+              '<div class="empty-state">' +
+                '<strong>Riwayat Hapus masih kosong</strong>' +
+                'Akun yang dihapus akan tersimpan di sini beserta tanggal dan waktunya.' +
+              '</div>';
+            return;
+          }
+
+          listEl.innerHTML = filteredDel.map((item, idx) => {
+            const ketDisplay = item.ket ? "(" + escapeHtml(item.ket) + ")" : '<span style="color:#6b638d;">-</span>';
+            const nomorDisplay = item.nomor ? escapeHtml(item.nomor) : '<span style="color:#6b638d;">-</span>';
+            const usedDisplay = item.used > 0 ? item.used + "x" : "0x";
+            const waktu = item.deletedAtText || formatDateTime(item.deletedAt);
+            const asal = CAT_LABELS[item.category] || item.category || "";
+
+            return (
+              '<article class="acc-card" data-id="' + escapeHtml(item.id) + '" data-deleted="1">' +
+                '<div class="acc-grid">' +
+                  '<div class="acc-cell cell-no">' + (idx + 1) + '</div>' +
+                  '<div class="acc-cell cell-copy cell-user" data-action="copy-user" title="' + escapeHtml(item.user) + '">' +
+                    '<span class="cell-text">' + escapeHtml(item.user) + '</span>' +
+                  '</div>' +
+                  '<div class="acc-cell cell-cek">' +
+                    '<span class="cek-btn" style="cursor:default;">' + renderCekBadge(item.cek) + '</span>' +
+                  '</div>' +
+                  '<div class="acc-cell cell-copy cell-nomor" data-action="copy-nomor" title="' + escapeHtml(item.nomor) + '">' +
+                    '<span class="cell-text">' + nomorDisplay + '</span>' +
+                  '</div>' +
+                  '<div class="acc-cell cell-ket" title="' + escapeHtml(item.ket) + '">' +
+                    '<span class="cell-text">' + ketDisplay + '</span>' +
+                  '</div>' +
+                  '<div class="acc-cell cell-used">' +
+                    '<span class="used-pill" style="cursor:default;opacity:0.75;">' + usedDisplay + '</span>' +
+                  '</div>' +
+                '</div>' +
+                '<div class="acc-subrow">' +
+                  '<div class="link-box">' +
+                    '<span class="deleted-meta" title="Dihapus ' + escapeHtml(waktu) + ' (' + escapeHtml(asal) + ')">🗑 ' + escapeHtml(waktu) + (asal ? ' • ' + escapeHtml(asal) : '') + '</span>' +
+                  '</div>' +
+                  '<div class="row-actions">' +
+                    '<button type="button" class="mini-btn restore-btn" data-action="restore">Pulihkan</button>' +
+                    '<button type="button" class="mini-btn del-btn" data-action="delete-permanent" title="Hapus permanen">✕</button>' +
+                  '</div>' +
+                '</div>' +
+              '</article>'
+            );
+          }).join("");
+          return;
+        }
+
         colHeaderEl.className = "col-header" +
           (activeCategory === "siap" ? " cat-siap" : activeCategory === "sudah" ? " cat-sudah" : "");
 
-        const q = searchQuery.trim().toLowerCase();
         const filtered = accounts.filter((item) => {
           if (item.category !== activeCategory) return false;
           if (cekFilter === "none" && item.cek !== "") return false;
@@ -1227,9 +1382,14 @@
           const linkHtml = item.link
             ? '<a class="acc-link" href="' + escapeHtml(item.link) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(item.link) + '</a>'
             : '<span class="no-link">Tanpa link</span>';
+          const isFirst = idx === 0;
+          const isLast = idx === filtered.length - 1;
+
+          const isMoved = item.id === lastMovedId;
+          const movedBadge = isMoved ? '<span class="moved-badge">' + lastMovedDir + ' Digeser</span>' : '';
 
           return (
-            '<article class="acc-card" data-id="' + escapeHtml(item.id) + '">' +
+            '<article class="acc-card' + (isMoved ? ' moved-highlight' : '') + '" data-id="' + escapeHtml(item.id) + '">' +
               '<div class="acc-grid">' +
                 '<div class="acc-cell cell-no">' + (idx + 1) + '</div>' +
                 '<div class="acc-cell cell-copy cell-user" data-action="copy-user" title="' + escapeHtml(item.user) + '">' +
@@ -1249,8 +1409,10 @@
                 '</div>' +
               '</div>' +
               '<div class="acc-subrow">' +
-                '<div class="link-box">' + linkHtml + '</div>' +
+                '<div class="link-box">' + movedBadge + linkHtml + '</div>' +
                 '<div class="row-actions">' +
+                  '<button type="button" class="mini-btn sort-btn" data-action="move-up" title="Geser ke atas"' + (isFirst ? ' disabled' : '') + '>↑</button>' +
+                  '<button type="button" class="mini-btn sort-btn" data-action="move-down" title="Geser ke bawah"' + (isLast ? ' disabled' : '') + '>↓</button>' +
                   (item.link ? '<button type="button" class="mini-btn" data-action="copy-link">Salin</button>' : '') +
                   '<button type="button" class="mini-btn move-btn" data-action="move">Pindah</button>' +
                   '<button type="button" class="mini-btn" data-action="edit">Edit</button>' +
@@ -1272,6 +1434,10 @@
           btn.classList.add("active");
           btn.setAttribute("aria-selected", "true");
           activeCategory = btn.getAttribute("data-cat");
+          if (cekFilter === "deleted") {
+            cekFilter = "all";
+            cekFilterEl.value = "all";
+          }
           render();
         });
       });
@@ -1295,6 +1461,58 @@
         render();
       });
 
+      function reorderAccount(id, direction) {
+        const q = searchQuery.trim().toLowerCase();
+        const visibleIds = accounts
+          .filter((item) => {
+            if (item.category !== activeCategory) return false;
+            if (cekFilter === "none" && item.cek !== "") return false;
+            if (cekFilter !== "all" && cekFilter !== "none" && item.cek !== cekFilter) return false;
+            if (!q) return true;
+            return (
+              (item.user || "").toLowerCase().includes(q) ||
+              (item.nomor || "").toLowerCase().includes(q) ||
+              (item.ket || "").toLowerCase().includes(q) ||
+              (item.link || "").toLowerCase().includes(q) ||
+              (item.cek || "").toLowerCase().includes(q)
+            );
+          })
+          .map((a) => a.id);
+
+        const pos = visibleIds.indexOf(id);
+        const targetPos = pos + direction;
+        if (pos === -1 || targetPos < 0 || targetPos >= visibleIds.length) return;
+
+        const idxA = accounts.findIndex((a) => a.id === visibleIds[pos]);
+        const idxB = accounts.findIndex((a) => a.id === visibleIds[targetPos]);
+        if (idxA === -1 || idxB === -1) return;
+
+        const temp = accounts[idxA];
+        accounts[idxA] = accounts[idxB];
+        accounts[idxB] = temp;
+
+        lastMovedId = id;
+        lastMovedDir = direction < 0 ? "↑" : "↓";
+        render();
+
+        const movedEl = listEl.querySelector('.acc-card[data-id="' + id.replace(/"/g, '\"') + '"]');
+        if (movedEl && movedEl.scrollIntoView) {
+          movedEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+
+        clearTimeout(movedTimer);
+        movedTimer = setTimeout(() => {
+          lastMovedId = null;
+          lastMovedDir = "";
+          const el = listEl.querySelector(".acc-card.moved-highlight");
+          if (el) el.classList.remove("moved-highlight");
+          const badge = listEl.querySelector(".moved-badge");
+          if (badge) badge.remove();
+        }, 1800);
+
+        pushToFirebase();
+      }
+
       // Delegated row actions
       listEl.addEventListener("click", (e) => {
         const target = e.target.closest("[data-action]");
@@ -1302,7 +1520,10 @@
         const card = target.closest(".acc-card");
         if (!card) return;
         const id = card.getAttribute("data-id");
-        const item = accounts.find((a) => a.id === id);
+        const isDeletedRow = card.getAttribute("data-deleted") === "1";
+        const item = isDeletedRow
+          ? deletedHistory.find((a) => a.id === id)
+          : accounts.find((a) => a.id === id);
         if (!item) return;
 
         const action = target.getAttribute("data-action");
@@ -1312,6 +1533,21 @@
           if (item.nomor) copyText(item.nomor, "Nomor");
         } else if (action === "copy-link") {
           if (item.link) copyText(item.link, "Link");
+        } else if (action === "restore") {
+          deletedHistory = deletedHistory.filter((a) => a.id !== id);
+          const restored = Object.assign({}, item);
+          delete restored.deletedAt;
+          delete restored.deletedAtText;
+          accounts.unshift(restored);
+          render();
+          pushToFirebase();
+          showToast(restored.user + " dipulihkan ke " + (CAT_LABELS[restored.category] || "daftar"));
+        } else if (action === "delete-permanent") {
+          openDeleteModal(item, true);
+        } else if (action === "move-up") {
+          reorderAccount(id, -1);
+        } else if (action === "move-down") {
+          reorderAccount(id, 1);
         } else if (action === "cycle-cek") {
           const nextIdx = (CEK_CYCLE.indexOf(item.cek) + 1) % CEK_CYCLE.length;
           item.cek = CEK_CYCLE[nextIdx];
@@ -1328,7 +1564,7 @@
         } else if (action === "edit") {
           openFormModal(item);
         } else if (action === "delete") {
-          openDeleteModal(item);
+          openDeleteModal(item, false);
         }
       });
 
@@ -1452,24 +1688,42 @@
       });
 
       // Delete modal
-      function openDeleteModal(item) {
+      function openDeleteModal(item, isPermanent) {
         deletingId = item.id;
-        deleteMessage.textContent = "Yakin ingin menghapus akun " + item.user + " dari daftar ini?";
+        deletingPermanent = Boolean(isPermanent);
+        deleteMessage.textContent = deletingPermanent
+          ? "Hapus permanen akun " + item.user + " dari Riwayat Hapus? Tindakan ini tidak bisa dibatalkan."
+          : "Yakin ingin menghapus akun " + item.user + "? Data akan masuk ke Riwayat Hapus.";
         deleteModal.classList.add("open");
       }
 
       function closeDeleteModal() {
         deleteModal.classList.remove("open");
         deletingId = null;
+        deletingPermanent = false;
       }
 
       document.getElementById("btnCloseDelete").addEventListener("click", closeDeleteModal);
       document.getElementById("btnCancelDelete").addEventListener("click", closeDeleteModal);
       document.getElementById("btnConfirmDelete").addEventListener("click", () => {
         if (deletingId) {
-          const item = accounts.find((a) => a.id === deletingId);
-          accounts = accounts.filter((a) => a.id !== deletingId);
-          if (item) showToast("Akun " + item.user + " dihapus");
+          if (deletingPermanent) {
+            const item = deletedHistory.find((a) => a.id === deletingId);
+            deletedHistory = deletedHistory.filter((a) => a.id !== deletingId);
+            if (item) showToast("Akun " + item.user + " dihapus permanen");
+          } else {
+            const item = accounts.find((a) => a.id === deletingId);
+            accounts = accounts.filter((a) => a.id !== deletingId);
+            if (item) {
+              const now = Date.now();
+              deletedHistory.unshift(Object.assign({}, item, {
+                id: item.id + "_del_" + now,
+                deletedAt: now,
+                deletedAtText: formatDateTime(now)
+              }));
+              showToast("Akun " + item.user + " masuk Riwayat Hapus");
+            }
+          }
           closeDeleteModal();
           render();
           pushToFirebase();
