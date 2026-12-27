@@ -1000,6 +1000,7 @@
 
       const STORAGE_DATA_KEY = "catatan_akun_data_v3";
       const STORAGE_DEL_KEY = "catatan_akun_deleted_v3";
+      const STORAGE_DIRTY_KEY = "catatan_akun_dirty_v3";
       const STORAGE_FB_KEY = "catatan_akun_fb_cfg_v3";
 
       const CEK_CYCLE = ["", "💲", "💲❌", "❌", "SK"];
@@ -1130,6 +1131,20 @@
         } catch (e) {}
       }
 
+      function isDirty() {
+        try {
+          return localStorage.getItem(STORAGE_DIRTY_KEY) === "1";
+        } catch (e) {
+          return false;
+        }
+      }
+
+      function setDirty(flag) {
+        try {
+          localStorage.setItem(STORAGE_DIRTY_KEY, flag ? "1" : "0");
+        } catch (e) {}
+      }
+
       function formatDateTime(ts) {
         const d = new Date(ts || Date.now());
         const pad = (n) => String(n).padStart(2, "0");
@@ -1150,11 +1165,12 @@
         btnFirebaseEl.textContent = text;
       }
 
-      async function pushToFirebase() {
+      async function pushToFirebase(notifySuccess) {
         saveLocalAccounts();
         saveLocalDeleted();
+        setDirty(true);
         const endpoint = getFirebaseEndpoint();
-        if (!endpoint) return;
+        if (!endpoint) return false;
         setSyncState("", "Menyimpan...");
         try {
           const res = await fetch(endpoint, {
@@ -1168,16 +1184,29 @@
             })
           });
           if (!res.ok) throw new Error("HTTP " + res.status);
+          setDirty(false);
           setSyncState("live", "● Firebase");
+          if (notifySuccess) showToast("Catatan offline berhasil disinkronkan ke Firebase");
+          return true;
         } catch (err) {
-          setSyncState("error", "Offline");
-          showToast("Gagal sinkron ke Firebase (tersimpan di lokal)");
+          setSyncState("error", "Offline • Tertunda");
+          if (notifySuccess !== false) {
+            showToast("Offline: tersimpan lokal, otomatis sinkron saat online");
+          }
+          return false;
         }
       }
 
       async function pullFromFirebase(notify) {
         const endpoint = getFirebaseEndpoint();
         if (!endpoint) return;
+
+        // Jika ada perubahan offline yang belum tersinkron, unggah dulu agar tidak tertimpa data lama!
+        if (isDirty()) {
+          await pushToFirebase(Boolean(notify));
+          return;
+        }
+
         setSyncState("", "Memuat...");
         try {
           const res = await fetch(endpoint);
@@ -1737,15 +1766,32 @@
         });
       });
 
-      // Sinkron ulang saat kembali ke tab/aplikasi (tanpa polling interval berat)
-      document.addEventListener("visibilitychange", () => {
-        if (document.visibilityState === "visible") {
+      // Otomatis unggah catatan offline begitu koneksi internet kembali nyala
+      window.addEventListener("online", () => {
+        if (isDirty()) {
+          pushToFirebase(true);
+        } else {
           pullFromFirebase(false);
         }
       });
 
+      // Sinkron ulang saat kembali ke tab/aplikasi (tanpa polling interval berat)
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") {
+          if (isDirty()) {
+            pushToFirebase(true);
+          } else {
+            pullFromFirebase(false);
+          }
+        }
+      });
+
       render();
-      pullFromFirebase(false);
+      if (isDirty()) {
+        pushToFirebase(true);
+      } else {
+        pullFromFirebase(false);
+      }
     })();
   </script>
 </body>
