@@ -441,7 +441,7 @@
             background: rgba(0, 180, 219, 0.14); color: #00b4db; border-color: rgba(0, 180, 219, 0.35);
         }
 
-        /* === OVERLAY FULL LAYAR (CATATAN UTAMA & CATATAN LINK) === */
+        /* === OVERLAY FULL LAYAR (CATATAN UTAMA, CATATAN LINK & CATATAN NOMOR AKUN) === */
         .overlay-full-link {
             display: none;
             position: fixed;
@@ -870,7 +870,29 @@
         </div>
     </div>
 
-    <!-- === 11. TOMBOL KECIL & OVERLAY INFO MODEL === -->
+    <!-- === 11. CATATAN NOMOR AKUN (TAMPILAN FULL LAYAR - MEMANGGIL catatan_akun.html) === -->
+    <div class="wrapper-menu-server">
+        <div class="server-col">
+            <div class="pemicu-menu-utama" onclick="toggleCatatanAkun()" style="border-color: #22c55e;">
+                <span>📒 Catatan Nomor Akun</span>
+                <span>▼</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="wadahCatatanAkun" class="overlay-full-link">
+        <div class="overlay-full-link-card">
+            <div class="overlay-full-link-header">
+                <div style="font-size: 13px; font-weight: bold; color: #22c55e; text-align: left;">
+                    <i class="fa-solid fa-address-book" style="margin-right: 6px;"></i>CATATAN NOMOR AKUN
+                </div>
+                <button type="button" onclick="toggleCatatanAkun()" style="background: rgba(255, 74, 74, 0.15); border: 1px solid #ff4a4a; color: #ff4a4a; border-radius: 6px; padding: 4px 10px; font-size: 11px; font-weight: bold; cursor: pointer; white-space: nowrap;">✕ Tutup</button>
+            </div>
+            <iframe id="iframeCatatanAkun" data-src="catatan_akun.html" src="" style="width: 100%; flex: 1; border: none; display: block;"></iframe>
+        </div>
+    </div>
+
+    <!-- === 12. TOMBOL KECIL & OVERLAY INFO MODEL === -->
     <div style="width: 100%; max-width: 900px; display: flex; justify-content: flex-start; margin-top: 2px; margin-bottom: 20px;">
         <div onclick="toggleInfoModel()" title="Buka Info Model" style="width: 42px; height: 42px; background: #1a1535; border: 2px solid #ff9900; border-radius: 8px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: #ff9900; font-size: 18px; box-shadow: 0 4px 12px rgba(255, 153, 0, 0.25); user-select: none;">
             <i class="fa-solid fa-mobile-screen-button"></i>
@@ -943,6 +965,21 @@
             }
         }
 
+        function toggleCatatanAkun() {
+            const wadah = document.getElementById('wadahCatatanAkun');
+            const iframe = document.getElementById('iframeCatatanAkun');
+            if (wadah.style.display === "none" || wadah.style.display === "") {
+                if (iframe && !iframe.getAttribute('src')) {
+                    iframe.setAttribute('src', iframe.getAttribute('data-src'));
+                }
+                wadah.style.display = "flex";
+                document.body.style.overflow = "hidden";
+            } else {
+                wadah.style.display = "none";
+                document.body.style.overflow = "";
+            }
+        }
+
         function toggleInfoModel() {
             const wadah = document.getElementById('wadahInfoModel');
             const iframe = document.getElementById('iframeInfoModel');
@@ -987,7 +1024,7 @@
                 }
             });
 
-            // Tutup juga overlay Info Model, Catatan Utama & Catatan Link jika sedang terbuka
+            // Tutup juga overlay Info Model, Catatan Utama, Catatan Link & Catatan Nomor Akun jika sedang terbuka
             tutupModalHapusAlarm();
 
             const infoWadah = document.getElementById('wadahInfoModel');
@@ -998,6 +1035,10 @@
 
             const linkWadah = document.getElementById('wadahCatatanLink');
             if (linkWadah) linkWadah.style.display = "none";
+
+            const akunWadah = document.getElementById('wadahCatatanAkun');
+            if (akunWadah) akunWadah.style.display = "none";
+
             document.body.style.overflow = "";
 
             window.showToast("Semua menu ditutup! 🧹");
