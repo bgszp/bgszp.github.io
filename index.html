@@ -257,17 +257,51 @@
             background: rgba(56, 189, 248, 0.35);
             border-radius: 2px;
         }
+        #wadahUtama .note-row.admin-mode .admin-bottom-actions {
+            justify-content: space-between;
+            gap: 4px;
+        }
+        #wadahUtama .admin-actions-left,
+        #wadahUtama .admin-actions-right {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
         #wadahUtama .note-row.admin-mode .btn-note-action {
             background: #111326;
             border: 1px solid #2c3154;
             color: #94a3b8;
             font-size: 11px;
-            padding: 3px 7px;
+            padding: 3px 6px;
             border-radius: 5px;
         }
         #wadahUtama .note-row.admin-mode .btn-note-action:hover:not(:disabled) {
             border-color: #38bdf8;
             color: #e2e8f0;
+        }
+        #wadahUtama .note-row.admin-mode .btn-note-action.check-btn {
+            border-color: rgba(34, 197, 94, 0.45);
+            color: #4ade80;
+        }
+        #wadahUtama .note-row.admin-mode .btn-note-action.check-btn:hover {
+            background: rgba(34, 197, 94, 0.18);
+            border-color: #22c55e;
+            color: #86efac;
+        }
+        #wadahUtama .note-row.admin-mode .btn-note-action.check-btn.check-active {
+            background: rgba(34, 197, 94, 0.25);
+            border-color: #22c55e;
+            color: #bbf7d0;
+            box-shadow: 0 0 6px rgba(34, 197, 94, 0.3);
+        }
+        #wadahUtama .note-row.admin-mode .btn-note-action.edge-btn {
+            border-color: rgba(56, 189, 248, 0.35);
+            color: #7dd3fc;
+        }
+        #wadahUtama .note-row.admin-mode .btn-note-action.edge-btn:hover:not(:disabled) {
+            background: rgba(56, 189, 248, 0.16);
+            border-color: #38bdf8;
+            color: #e0f2fe;
         }
         #wadahUtama .note-row.admin-mode .btn-note-action.add-btn {
             border-color: rgba(45, 212, 191, 0.4);
@@ -1235,6 +1269,93 @@
             renderNotesList(fullText || "");
         };
 
+        // Hitung batas awal & akhir grup kategori untuk satu baris biasa di Catatan Utama
+        function getUtamaGroupBounds(lines, targetIdx) {
+            let start = 0;
+            for (let i = targetIdx - 1; i >= 0; i--) {
+                if (isCategoryLine(lines[i])) {
+                    start = i + 1;
+                    break;
+                }
+            }
+            let end = lines.length - 1;
+            for (let i = targetIdx + 1; i < lines.length; i++) {
+                if (isCategoryLine(lines[i])) {
+                    end = i - 1;
+                    break;
+                }
+            }
+            return { start, end };
+        }
+
+        // Geser langsung ke paling atas / paling bawah DI DALAM kategorinya sendiri
+        function geserBarisCatatanUtamaUjung(index, tujuan) {
+            let newLines = packInputsToArray();
+            if (index < 0 || index >= newLines.length || isCategoryLine(newLines[index])) return;
+
+            const { start, end } = getUtamaGroupBounds(newLines, index);
+            if (tujuan === "top") {
+                if (index <= start) return;
+                const [moved] = newLines.splice(index, 1);
+                newLines.splice(start, 0, moved);
+            } else if (tujuan === "bottom") {
+                if (index >= end) return;
+                const [moved] = newLines.splice(index, 1);
+                newLines.splice(end, 0, moved);
+            }
+            renderNotesList(newLines.join("\n"));
+        }
+
+        // Toggle tanda centang (✅) pada keterangan; saat dicentang otomatis turun ke paling bawah kategori
+        function toggleCentangCatatanUtama(index) {
+            let newLines = packInputsToArray();
+            if (index < 0 || index >= newLines.length || isCategoryLine(newLines[index])) return;
+
+            const text = newLines[index] || "";
+            if (text.trim() === "") {
+                window.showToast("Baris masih kosong!");
+                return;
+            }
+
+            let sedangCentang = false;
+            if (text.includes("|")) {
+                const parts = text.split("|");
+                const left = parts[0].trim();
+                let right = parts.slice(1).join("|").trim();
+
+                if (right.includes("✅")) {
+                    right = right.replace(/\s*✅/g, "").trim();
+                    newLines[index] = left + " | " + right;
+                    sedangCentang = false;
+                } else {
+                    right = right ? (right + "✅") : "✅";
+                    newLines[index] = left + " | " + right;
+                    sedangCentang = true;
+                }
+            } else {
+                if (text.includes("✅")) {
+                    newLines[index] = text.replace(/\s*✅/g, "").trim();
+                    sedangCentang = false;
+                } else {
+                    newLines[index] = text.trim() + "✅";
+                    sedangCentang = true;
+                }
+            }
+
+            if (sedangCentang) {
+                const { end } = getUtamaGroupBounds(newLines, index);
+                if (index < end) {
+                    const [moved] = newLines.splice(index, 1);
+                    newLines.splice(end, 0, moved);
+                }
+                window.showToast("Dicentang & turun ke bawah! ✅");
+            } else {
+                window.showToast("Centang dilepas!");
+            }
+
+            renderNotesList(newLines.join("\n"));
+        }
+
         function pilihFilterKategoriUtama(nilaiBaru) {
             const latestText = isAdminAuthenticated ? packInputsToArray().join("\n") : rawNotesLines.join("\n");
             activeFilterCatUtama = nilaiBaru || "__SEMUA__";
@@ -1691,6 +1812,44 @@
                     const bottomActions = document.createElement("div");
                     bottomActions.className = "admin-bottom-actions";
 
+                    const leftActions = document.createElement("div");
+                    leftActions.className = "admin-actions-left";
+
+                    if (!isCat) {
+                        const groupBounds = getUtamaGroupBounds(rawNotesLines, index);
+                        const sudahCentang = text.includes("✅");
+
+                        const btnCheck = document.createElement("button");
+                        btnCheck.type = "button";
+                        btnCheck.className = sudahCentang ? "btn-note-action check-btn check-active" : "btn-note-action check-btn";
+                        btnCheck.innerHTML = '<i class="fa-solid fa-check"></i>';
+                        btnCheck.title = sudahCentang ? "Hapus tanda centang (✅)" : "Tandai centang (✅) & turun ke bawah";
+                        btnCheck.onclick = function(e) { e.stopPropagation(); toggleCentangCatatanUtama(index); };
+
+                        const btnTop = document.createElement("button");
+                        btnTop.type = "button";
+                        btnTop.className = "btn-note-action edge-btn";
+                        btnTop.innerHTML = '<i class="fa-solid fa-angles-up"></i>';
+                        btnTop.title = "Geser ke paling atas kategori";
+                        btnTop.disabled = (index <= groupBounds.start);
+                        btnTop.onclick = function(e) { e.stopPropagation(); geserBarisCatatanUtamaUjung(index, "top"); };
+
+                        const btnBottom = document.createElement("button");
+                        btnBottom.type = "button";
+                        btnBottom.className = "btn-note-action edge-btn";
+                        btnBottom.innerHTML = '<i class="fa-solid fa-angles-down"></i>';
+                        btnBottom.title = "Geser ke paling bawah kategori";
+                        btnBottom.disabled = (index >= groupBounds.end);
+                        btnBottom.onclick = function(e) { e.stopPropagation(); geserBarisCatatanUtamaUjung(index, "bottom"); };
+
+                        leftActions.appendChild(btnCheck);
+                        leftActions.appendChild(btnTop);
+                        leftActions.appendChild(btnBottom);
+                    }
+
+                    const rightActions = document.createElement("div");
+                    rightActions.className = "admin-actions-right";
+
                     const btnAdd = document.createElement("button");
                     btnAdd.type = "button";
                     btnAdd.className = "btn-note-action add-btn";
@@ -1728,11 +1887,14 @@
                     deleteBtn.title = "Hapus baris ini";
                     deleteBtn.onclick = function(e) { e.stopPropagation(); hapusBarisCatatanUtama(index); };
 
-                    bottomActions.appendChild(btnAdd);
-                    bottomActions.appendChild(btnUp);
-                    bottomActions.appendChild(btnDown);
-                    bottomActions.appendChild(btnCat);
-                    bottomActions.appendChild(deleteBtn);
+                    rightActions.appendChild(btnAdd);
+                    rightActions.appendChild(btnUp);
+                    rightActions.appendChild(btnDown);
+                    rightActions.appendChild(btnCat);
+                    rightActions.appendChild(deleteBtn);
+
+                    bottomActions.appendChild(leftActions);
+                    bottomActions.appendChild(rightActions);
 
                     rowDiv.appendChild(bottomActions);
                 } else {
