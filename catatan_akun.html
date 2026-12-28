@@ -484,10 +484,11 @@
     .cell-nomor {
       justify-content: center;
       text-align: center;
-      font-size: 10.5px;
-      color: #e6e1fa;
+      font-weight: 700;
+      font-size: 11px;
+      color: #ffffff;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      letter-spacing: -0.3px;
+      letter-spacing: -0.25px;
     }
 
     .cell-ket {
@@ -1654,7 +1655,14 @@
         if (fieldId.value) {
           const idx = accounts.findIndex((a) => a.id === fieldId.value);
           if (idx !== -1) {
-            accounts[idx] = Object.assign({}, accounts[idx], payload);
+            const prevCat = accounts[idx].category;
+            const updated = Object.assign({}, accounts[idx], payload);
+            if (prevCat !== updated.category) {
+              accounts.splice(idx, 1);
+              accounts.push(updated);
+            } else {
+              accounts[idx] = updated;
+            }
             showToast("Akun " + userVal + " diperbarui");
           }
         } else {
@@ -1709,10 +1717,15 @@
       moveModal.querySelectorAll(".move-option-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
           const targetCat = btn.getAttribute("data-target");
-          const item = accounts.find((a) => a.id === movingId);
-          if (item && targetCat) {
-            item.category = targetCat;
-            showToast(item.user + " dipindah ke " + CAT_LABELS[targetCat]);
+          const idx = accounts.findIndex((a) => a.id === movingId);
+          if (idx !== -1 && targetCat) {
+            const item = accounts[idx];
+            if (item.category !== targetCat) {
+              accounts.splice(idx, 1);
+              item.category = targetCat;
+              accounts.push(item);
+            }
+            showToast(item.user + " dipindah ke paling bawah " + CAT_LABELS[targetCat]);
             closeMoveModal();
             render();
             pushToFirebase();
