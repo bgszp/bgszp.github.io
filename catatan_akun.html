@@ -858,7 +858,7 @@
     </div>
 
     <footer class="footer-hint">
-      Ketuk <strong>User Name</strong> / <strong>Nomor</strong> / <strong>Link</strong> untuk salin • Ketuk <strong>Cek</strong> ganti status • Ketuk <strong>Pakai</strong> (+1).
+      Ketuk <strong>No (#)</strong> / <strong>Nomor</strong> / <strong>User Name</strong> / <strong>Link</strong> untuk salin • Ketuk <strong>Cek</strong> ganti status • Ketuk <strong>Pakai</strong> (+1).
     </footer>
   </div>
 
@@ -1346,7 +1346,7 @@
             return (
               '<article class="acc-card" data-id="' + escapeHtml(item.id) + '" data-deleted="1">' +
                 '<div class="acc-grid">' +
-                  '<div class="acc-cell cell-no">' + (idx + 1) + '</div>' +
+                  '<div class="acc-cell cell-copy cell-no" data-action="copy-nomor" title="Ketuk no urut untuk salin Nomor">' + (idx + 1) + '</div>' +
                   '<div class="acc-cell cell-copy cell-user" data-action="copy-user" title="' + escapeHtml(item.user) + '">' +
                     '<span class="cell-text">' + escapeHtml(item.user) + '</span>' +
                   '</div>' +
@@ -1420,7 +1420,7 @@
           return (
             '<article class="acc-card' + (isMoved ? ' moved-highlight' : '') + '" data-id="' + escapeHtml(item.id) + '">' +
               '<div class="acc-grid">' +
-                '<div class="acc-cell cell-no">' + (idx + 1) + '</div>' +
+                '<div class="acc-cell cell-copy cell-no" data-action="copy-nomor" title="Ketuk no urut untuk salin Nomor">' + (idx + 1) + '</div>' +
                 '<div class="acc-cell cell-copy cell-user" data-action="copy-user" title="' + escapeHtml(item.user) + '">' +
                   '<span class="cell-text">' + escapeHtml(item.user) + '</span>' +
                 '</div>' +
@@ -1559,7 +1559,11 @@
         if (action === "copy-user") {
           copyText(item.user, "User Name");
         } else if (action === "copy-nomor") {
-          if (item.nomor) copyText(item.nomor, "Nomor");
+          if (item.nomor) {
+            copyText(item.nomor, "Nomor");
+          } else {
+            showToast("Nomor masih kosong");
+          }
         } else if (action === "copy-link") {
           if (item.link) copyText(item.link, "Link");
         } else if (action === "restore") {
