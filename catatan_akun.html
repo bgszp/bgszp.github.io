@@ -302,6 +302,56 @@
       flex-shrink: 0;
     }
 
+    .date-bar {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 6px;
+    }
+
+    .date-bar.hidden {
+      display: none;
+    }
+
+    .date-select {
+      flex: 1;
+      min-width: 0;
+      background: rgba(37, 99, 235, 0.12);
+      border: 1px solid rgba(96, 165, 250, 0.4);
+      color: var(--text);
+      border-radius: 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 6px 8px;
+      outline: none;
+    }
+
+    .date-btn {
+      appearance: none;
+      border: 1px solid rgba(96, 165, 250, 0.4);
+      background: rgba(37, 99, 235, 0.16);
+      color: #93c5fd;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 6px 9px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .date-btn.del-date {
+      border-color: rgba(239, 68, 68, 0.35);
+      background: rgba(239, 68, 68, 0.1);
+      color: #fca5a5;
+      padding: 6px 8px;
+    }
+
+    .date-btn:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+
     /* Shared Table Wrapper */
     .table-wrap {
       padding: 8px 6px 22px;
@@ -843,6 +893,13 @@
           <option value="deleted">🗑 Riwayat Hapus</option>
         </select>
       </div>
+
+      <!-- Kategori Tanggal khusus tab 1. Digunakan -->
+      <div class="date-bar" id="dateBar">
+        <select id="dateFilter" class="date-select" aria-label="Pilih kategori tanggal"></select>
+        <button type="button" class="date-btn" id="btnAddDate" title="Tambah kategori tanggal baru">+ Tgl</button>
+        <button type="button" class="date-btn del-date" id="btnDelDate" title="Hapus kategori tanggal terpilih">✕</button>
+      </div>
     </header>
 
     <div class="table-wrap">
@@ -906,6 +963,10 @@
               <option value="siap">2. Siap Digunakan</option>
               <option value="sudah">3. Sudah Digunakan</option>
             </select>
+          </div>
+          <div class="form-group full">
+            <label class="form-label" for="fieldDate">Tanggal (Kategori 1. Digunakan)</label>
+            <input type="text" id="fieldDate" class="form-input" placeholder="29/12/2026" />
           </div>
           <div class="form-group full">
             <label class="form-label" for="fieldLink">Link (opsional)</label>
@@ -974,6 +1035,28 @@
     </div>
   </div>
 
+  <!-- Modal Tambah Kategori Tanggal -->
+  <div class="modal-backdrop" id="dateModal" role="dialog" aria-modal="true" aria-labelledby="dateModalTitle">
+    <div class="modal">
+      <div class="modal-title">
+        <span id="dateModalTitle">Tambah Kategori Tanggal</span>
+        <button type="button" class="btn btn-ghost" id="btnCloseDate" style="padding:3px 8px;">✕</button>
+      </div>
+      <form id="dateForm">
+        <div class="form-grid">
+          <div class="form-group full">
+            <label class="form-label" for="newDateInput">Tanggal / Label</label>
+            <input type="text" id="newDateInput" class="form-input" placeholder="29/12/2026" required />
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" id="btnCancelDate">Batal</button>
+          <button type="submit" class="btn btn-primary">Tambah</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Modal Hapus -->
   <div class="modal-backdrop" id="deleteModal" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
     <div class="modal">
@@ -1001,6 +1084,8 @@
 
       const STORAGE_DATA_KEY = "catatan_akun_data_v3";
       const STORAGE_DEL_KEY = "catatan_akun_deleted_v3";
+      const STORAGE_DATES_KEY = "catatan_akun_dates_v3";
+      const STORAGE_ACTIVE_DATE_KEY = "catatan_akun_active_date_v3";
       const STORAGE_DIRTY_KEY = "catatan_akun_dirty_v3";
       const STORAGE_FB_KEY = "catatan_akun_fb_cfg_v3";
 
@@ -1029,6 +1114,8 @@
       let fbConfig = loadFbConfig();
       let accounts = loadLocalAccounts();
       let deletedHistory = loadLocalDeleted();
+      let dateCategories = loadLocalDates();
+      let activeDateFilter = loadActiveDate();
       let activeCategory = "digunakan";
       let searchQuery = "";
       let cekFilter = "all";
@@ -1045,6 +1132,12 @@
       const searchInputEl = document.getElementById("searchInput");
       const searchClearEl = document.getElementById("searchClear");
       const cekFilterEl = document.getElementById("cekFilter");
+      const dateBarEl = document.getElementById("dateBar");
+      const dateFilterEl = document.getElementById("dateFilter");
+      const btnDelDateEl = document.getElementById("btnDelDate");
+      const dateModal = document.getElementById("dateModal");
+      const dateForm = document.getElementById("dateForm");
+      const newDateInput = document.getElementById("newDateInput");
       const toastEl = document.getElementById("toast");
       const syncDotEl = document.getElementById("syncDot");
       const btnFirebaseEl = document.getElementById("btnFirebase");
@@ -1059,6 +1152,7 @@
       const fieldKet = document.getElementById("fieldKet");
       const fieldUsed = document.getElementById("fieldUsed");
       const fieldCategory = document.getElementById("fieldCategory");
+      const fieldDate = document.getElementById("fieldDate");
       const fieldLink = document.getElementById("fieldLink");
 
       const firebaseModal = document.getElementById("firebaseModal");
@@ -1132,6 +1226,82 @@
         } catch (e) {}
       }
 
+      function getTodayLabel() {
+        const d = new Date();
+        const pad = (n) => String(n).padStart(2, "0");
+        return pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + "/" + d.getFullYear();
+      }
+
+      function loadLocalDates() {
+        try {
+          const raw = localStorage.getItem(STORAGE_DATES_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) return parsed.filter(Boolean);
+          }
+        } catch (e) {}
+        return [];
+      }
+
+      function saveLocalDates() {
+        try {
+          localStorage.setItem(STORAGE_DATES_KEY, JSON.stringify(dateCategories));
+        } catch (e) {}
+      }
+
+      function loadActiveDate() {
+        try {
+          return localStorage.getItem(STORAGE_ACTIVE_DATE_KEY) || "all";
+        } catch (e) {
+          return "all";
+        }
+      }
+
+      function saveActiveDate(val) {
+        activeDateFilter = val || "all";
+        try {
+          localStorage.setItem(STORAGE_ACTIVE_DATE_KEY, activeDateFilter);
+        } catch (e) {}
+      }
+
+      function getAllDateOptions() {
+        const set = new Set(dateCategories.filter(Boolean));
+        accounts.forEach((a) => {
+          if (a.category === "digunakan" && a.dateGroup && a.dateGroup.trim()) {
+            set.add(a.dateGroup.trim());
+          }
+        });
+        return Array.from(set);
+      }
+
+      function renderDateFilter() {
+        const showBar = activeCategory === "digunakan" && cekFilter !== "deleted";
+        dateBarEl.classList.toggle("hidden", !showBar);
+        if (!showBar) return;
+
+        const digunakanItems = accounts.filter((a) => a.category === "digunakan");
+        const dateList = getAllDateOptions();
+        const undatedCount = digunakanItems.filter((a) => !(a.dateGroup && a.dateGroup.trim())).length;
+
+        let html = '<option value="all">📅 Semua Tanggal (' + digunakanItems.length + ')</option>';
+        dateList.forEach((dt) => {
+          const cnt = digunakanItems.filter((a) => (a.dateGroup || "").trim() === dt).length;
+          html += '<option value="' + escapeHtml(dt) + '">📅 ' + escapeHtml(dt) + ' (' + cnt + ')</option>';
+        });
+        if (undatedCount > 0) {
+          html += '<option value="__none__">📅 Tanpa Tanggal (' + undatedCount + ')</option>';
+        }
+
+        dateFilterEl.innerHTML = html;
+
+        const validValues = ["all"].concat(dateList).concat(undatedCount > 0 ? ["__none__"] : []);
+        if (!validValues.includes(activeDateFilter)) {
+          saveActiveDate("all");
+        }
+        dateFilterEl.value = activeDateFilter;
+        btnDelDateEl.disabled = (activeDateFilter === "all" || activeDateFilter === "__none__");
+      }
+
       function isDirty() {
         try {
           return localStorage.getItem(STORAGE_DIRTY_KEY) === "1";
@@ -1169,6 +1339,7 @@
       async function pushToFirebase(notifySuccess) {
         saveLocalAccounts();
         saveLocalDeleted();
+        saveLocalDates();
         setDirty(true);
         const endpoint = getFirebaseEndpoint();
         if (!endpoint) return false;
@@ -1181,7 +1352,8 @@
               initialized: true,
               updatedAt: Date.now(),
               items: accounts,
-              deletedHistory: deletedHistory
+              deletedHistory: deletedHistory,
+              dateCategories: dateCategories
             })
           });
           if (!res.ok) throw new Error("HTTP " + res.status);
@@ -1221,8 +1393,12 @@
             deletedHistory = Array.isArray(data.deletedHistory)
               ? data.deletedHistory.filter(Boolean)
               : (data.deletedHistory && typeof data.deletedHistory === "object" ? Object.values(data.deletedHistory).filter(Boolean) : []);
+            dateCategories = Array.isArray(data.dateCategories)
+              ? data.dateCategories.filter(Boolean)
+              : (data.dateCategories && typeof data.dateCategories === "object" ? Object.values(data.dateCategories).filter(Boolean) : []);
             saveLocalAccounts();
             saveLocalDeleted();
+            saveLocalDates();
             render();
             setSyncState("live", "● Firebase");
             if (notify) showToast("Sinkron Firebase berhasil (" + accounts.length + " akun)");
@@ -1311,6 +1487,7 @@
 
       function render() {
         updateCounts();
+        renderDateFilter();
 
         const q = searchQuery.trim().toLowerCase();
 
@@ -1384,6 +1561,11 @@
 
         const filtered = accounts.filter((item) => {
           if (item.category !== activeCategory) return false;
+          if (activeCategory === "digunakan" && activeDateFilter !== "all") {
+            const dg = (item.dateGroup || "").trim();
+            if (activeDateFilter === "__none__" && dg !== "") return false;
+            if (activeDateFilter !== "__none__" && dg !== activeDateFilter) return false;
+          }
           if (cekFilter === "none" && item.cek !== "") return false;
           if (cekFilter !== "all" && cekFilter !== "none" && item.cek !== cekFilter) return false;
           if (!q) return true;
@@ -1496,6 +1678,11 @@
         const visibleIds = accounts
           .filter((item) => {
             if (item.category !== activeCategory) return false;
+            if (activeCategory === "digunakan" && activeDateFilter !== "all") {
+              const dg = (item.dateGroup || "").trim();
+              if (activeDateFilter === "__none__" && dg !== "") return false;
+              if (activeDateFilter !== "__none__" && dg !== activeDateFilter) return false;
+            }
             if (cekFilter === "none" && item.cek !== "") return false;
             if (cekFilter !== "all" && cekFilter !== "none" && item.cek !== cekFilter) return false;
             if (!q) return true;
@@ -1613,6 +1800,7 @@
           fieldKet.value = item.ket;
           fieldUsed.value = item.used;
           fieldCategory.value = item.category;
+          fieldDate.value = item.dateGroup || "";
           fieldLink.value = item.link;
         } else {
           formModalTitle.textContent = "Tambah Akun Baru";
@@ -1623,6 +1811,7 @@
           fieldKet.value = "F7🇵🇭";
           fieldUsed.value = 0;
           fieldCategory.value = activeCategory;
+          fieldDate.value = (activeDateFilter !== "all" && activeDateFilter !== "__none__") ? activeDateFilter : getTodayLabel();
           fieldLink.value = "";
         }
         formModal.classList.add("open");
@@ -1642,6 +1831,11 @@
         const userVal = fieldUser.value.trim();
         if (!userVal) return;
 
+        const dateVal = fieldDate.value.trim();
+        if (dateVal && fieldCategory.value === "digunakan" && !dateCategories.includes(dateVal)) {
+          dateCategories.unshift(dateVal);
+        }
+
         const payload = {
           user: userVal,
           cek: fieldCek.value,
@@ -1649,6 +1843,7 @@
           ket: fieldKet.value.trim(),
           used: Math.max(0, parseInt(fieldUsed.value, 10) || 0),
           category: fieldCategory.value,
+          dateGroup: dateVal,
           link: fieldLink.value.trim()
         };
 
@@ -1723,6 +1918,15 @@
             if (item.category !== targetCat) {
               accounts.splice(idx, 1);
               item.category = targetCat;
+              if (targetCat === "digunakan") {
+                const targetDate = (activeDateFilter !== "all" && activeDateFilter !== "__none__")
+                  ? activeDateFilter
+                  : (item.dateGroup && item.dateGroup.trim() ? item.dateGroup.trim() : getTodayLabel());
+                item.dateGroup = targetDate;
+                if (targetDate && !dateCategories.includes(targetDate)) {
+                  dateCategories.unshift(targetDate);
+                }
+              }
               accounts.push(item);
             }
             showToast(item.user + " dipindah ke paling bawah " + CAT_LABELS[targetCat]);
@@ -1776,8 +1980,57 @@
         }
       });
 
+      // Date filter & modal handlers
+      dateFilterEl.addEventListener("change", () => {
+        saveActiveDate(dateFilterEl.value);
+        render();
+      });
+
+      function openDateModal() {
+        newDateInput.value = getTodayLabel();
+        dateModal.classList.add("open");
+        newDateInput.focus();
+      }
+
+      function closeDateModal() {
+        dateModal.classList.remove("open");
+      }
+
+      document.getElementById("btnAddDate").addEventListener("click", openDateModal);
+      document.getElementById("btnCloseDate").addEventListener("click", closeDateModal);
+      document.getElementById("btnCancelDate").addEventListener("click", closeDateModal);
+
+      dateForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const val = newDateInput.value.trim();
+        if (!val) return;
+        if (!dateCategories.includes(val)) {
+          dateCategories.unshift(val);
+        }
+        saveActiveDate(val);
+        closeDateModal();
+        render();
+        pushToFirebase();
+        showToast("Kategori tanggal " + val + " ditambahkan");
+      });
+
+      btnDelDateEl.addEventListener("click", () => {
+        if (activeDateFilter === "all" || activeDateFilter === "__none__") return;
+        const target = activeDateFilter;
+        dateCategories = dateCategories.filter((d) => d !== target);
+        accounts.forEach((a) => {
+          if (a.category === "digunakan" && (a.dateGroup || "").trim() === target) {
+            a.dateGroup = "";
+          }
+        });
+        saveActiveDate("all");
+        render();
+        pushToFirebase();
+        showToast("Kategori tanggal " + target + " dihapus (akun tetap aman)");
+      });
+
       // Close modals on backdrop tap
-      [formModal, firebaseModal, moveModal, deleteModal].forEach((modal) => {
+      [formModal, firebaseModal, moveModal, deleteModal, dateModal].forEach((modal) => {
         modal.addEventListener("click", (e) => {
           if (e.target === modal) modal.classList.remove("open");
         });
