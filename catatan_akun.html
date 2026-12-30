@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -433,6 +434,55 @@
       background: rgba(0, 229, 255, 0.16);
       border: 1.5px solid #38bdf8;
       box-shadow: 0 0 14px rgba(56, 189, 248, 0.55);
+    }
+
+    .acc-card.dragging-active {
+      background: rgba(56, 189, 248, 0.24);
+      border: 2px solid #38bdf8;
+      box-shadow: 0 10px 26px rgba(56, 189, 248, 0.45);
+      transform: scale(1.02);
+      position: relative;
+      z-index: 25;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .acc-card.alarm-ringing {
+      background: rgba(245, 158, 11, 0.18);
+      border: 1.5px solid #fbbf24;
+      box-shadow: 0 0 16px rgba(251, 191, 36, 0.65);
+    }
+
+    .alarm-trigger {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--muted);
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .alarm-trigger.has-alarm {
+      color: #fde68a;
+      border-color: rgba(251, 191, 36, 0.45);
+      background: rgba(251, 191, 36, 0.12);
+    }
+
+    .alarm-trigger.ringing {
+      color: #111827;
+      border-color: #fde047;
+      background: #fbbf24;
+      font-weight: 800;
     }
 
     .moved-badge {
@@ -916,7 +966,7 @@
     </div>
 
     <footer class="footer-hint">
-      Ketuk <strong>No (#)</strong> / <strong>Nomor</strong> / <strong>User Name</strong> / <strong>Link</strong> untuk salin • Ketuk <strong>Cek</strong> ganti status • Ketuk <strong>Pakai</strong> (+1).
+      Ketuk <strong>No (#)</strong> / <strong>Nomor</strong> / <strong>User Name</strong> untuk salin • <strong>Tahan lama &amp; geser</strong> baris untuk ubah urutan • Isi Cek <strong>💲</strong> matikan alarm.
     </footer>
   </div>
 
@@ -964,9 +1014,13 @@
               <option value="sudah">3. Sudah Digunakan</option>
             </select>
           </div>
-          <div class="form-group full">
-            <label class="form-label" for="fieldDate">Tanggal (Kategori 1. Digunakan)</label>
-            <input type="text" id="fieldDate" class="form-input" placeholder="29/12/2026" />
+          <div class="form-group">
+            <label class="form-label" for="fieldDate">Tanggal (1. Digunakan)</label>
+            <input type="text" id="fieldDate" class="form-input" placeholder="31/12/2026" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="fieldAlarm">Alarm Waktu (opsional)</label>
+            <input type="datetime-local" id="fieldAlarm" class="form-input" />
           </div>
           <div class="form-group full">
             <label class="form-label" for="fieldLink">Link (opsional)</label>
@@ -1057,6 +1111,30 @@
     </div>
   </div>
 
+  <!-- Modal Atur Alarm Cepat -->
+  <div class="modal-backdrop" id="alarmModal" role="dialog" aria-modal="true" aria-labelledby="alarmModalTitle">
+    <div class="modal">
+      <div class="modal-title">
+        <span id="alarmModalTitle">Atur Waktu Alarm</span>
+        <button type="button" class="btn btn-ghost" id="btnCloseAlarm" style="padding:3px 8px;">✕</button>
+      </div>
+      <div style="font-size:11.5px;color:var(--muted);margin-bottom:8px;" id="alarmAccountLabel"></div>
+      <form id="alarmForm">
+        <div class="form-grid">
+          <div class="form-group full">
+            <label class="form-label" for="quickAlarmInput">Tanggal &amp; Jam Alarm</label>
+            <input type="datetime-local" id="quickAlarmInput" class="form-input" />
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-danger" id="btnClearAlarm">Matikan</button>
+          <button type="button" class="btn btn-ghost" id="btnCancelAlarm">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Modal Hapus -->
   <div class="modal-backdrop" id="deleteModal" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
     <div class="modal">
@@ -1120,11 +1198,13 @@
       let searchQuery = "";
       let cekFilter = "all";
       let movingId = null;
+      let alarmId = null;
       let deletingId = null;
       let deletingPermanent = false;
       let lastMovedId = null;
       let lastMovedDir = "";
       let movedTimer = null;
+      let alarmCheckInterval = null;
       let toastTimer = null;
 
       const listEl = document.getElementById("accountList");
@@ -1153,7 +1233,12 @@
       const fieldUsed = document.getElementById("fieldUsed");
       const fieldCategory = document.getElementById("fieldCategory");
       const fieldDate = document.getElementById("fieldDate");
+      const fieldAlarm = document.getElementById("fieldAlarm");
       const fieldLink = document.getElementById("fieldLink");
+      const alarmModal = document.getElementById("alarmModal");
+      const alarmForm = document.getElementById("alarmForm");
+      const alarmAccountLabel = document.getElementById("alarmAccountLabel");
+      const quickAlarmInput = document.getElementById("quickAlarmInput");
 
       const firebaseModal = document.getElementById("firebaseModal");
       const firebaseForm = document.getElementById("firebaseForm");
@@ -1323,6 +1408,52 @@
           pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + "/" + d.getFullYear() +
           " " + pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds())
         );
+      }
+
+      function getNowLocalInputValue() {
+        const d = new Date();
+        const pad = (n) => String(n).padStart(2, "0");
+        return (
+          d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) +
+          "T" + pad(d.getHours()) + ":" + pad(d.getMinutes())
+        );
+      }
+
+      function parseAlarmMs(alarmStr) {
+        if (!alarmStr) return NaN;
+        const ms = new Date(alarmStr).getTime();
+        return Number.isFinite(ms) ? ms : NaN;
+      }
+
+      function isAlarmRinging(item) {
+        if (!item || !item.alarm) return false;
+        const ms = parseAlarmMs(item.alarm);
+        return Number.isFinite(ms) && Date.now() >= ms;
+      }
+
+      function formatAlarmShort(alarmStr) {
+        const ms = parseAlarmMs(alarmStr);
+        if (!Number.isFinite(ms)) return alarmStr || "";
+        const d = new Date(ms);
+        const pad = (n) => String(n).padStart(2, "0");
+        return pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+      }
+
+      function checkAlarms() {
+        const cards = listEl.querySelectorAll(".acc-card[data-id]:not([data-deleted='1'])");
+        cards.forEach((card) => {
+          const id = card.getAttribute("data-id");
+          const item = accounts.find((a) => a.id === id);
+          if (!item) return;
+          const ringing = isAlarmRinging(item);
+          card.classList.toggle("alarm-ringing", ringing);
+          const btn = card.querySelector(".alarm-trigger");
+          if (btn && item.alarm) {
+            btn.classList.toggle("ringing", ringing);
+            btn.classList.toggle("has-alarm", !ringing);
+            btn.textContent = (ringing ? "🔔 WAKTU TIBA • " : "⏰ ") + formatAlarmShort(item.alarm);
+          }
+        });
       }
 
       function getFirebaseEndpoint() {
@@ -1591,17 +1722,17 @@
           const ketDisplay = item.ket ? "(" + escapeHtml(item.ket) + ")" : '<span style="color:#6b638d;">-</span>';
           const nomorDisplay = item.nomor ? escapeHtml(item.nomor) : '<span style="color:#6b638d;">-</span>';
           const usedDisplay = item.used > 0 ? item.used + "x" : "0x";
-          const linkHtml = item.link
-            ? '<a class="acc-link" href="' + escapeHtml(item.link) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(item.link) + '</a>'
-            : '<span class="no-link">Tanpa link</span>';
-          const isFirst = idx === 0;
-          const isLast = idx === filtered.length - 1;
-
+          const ringing = isAlarmRinging(item);
+          const alarmLabel = item.alarm
+            ? ((ringing ? "🔔 WAKTU TIBA • " : "⏰ ") + formatAlarmShort(item.alarm))
+            : "⏰ Set Alarm";
+          const alarmCls = "alarm-trigger" + (ringing ? " ringing" : (item.alarm ? " has-alarm" : ""));
+          const alarmHtml = '<button type="button" class="' + alarmCls + '" data-action="set-alarm" title="Ketuk untuk atur/matikan alarm">' + escapeHtml(alarmLabel) + '</button>';
           const isMoved = item.id === lastMovedId;
           const movedBadge = isMoved ? '<span class="moved-badge">' + lastMovedDir + ' Digeser</span>' : '';
 
           return (
-            '<article class="acc-card' + (isMoved ? ' moved-highlight' : '') + '" data-id="' + escapeHtml(item.id) + '">' +
+            '<article class="acc-card' + (isMoved ? ' moved-highlight' : '') + (ringing ? ' alarm-ringing' : '') + '" data-id="' + escapeHtml(item.id) + '">' +
               '<div class="acc-grid">' +
                 '<div class="acc-cell cell-copy cell-no" data-action="copy-nomor" title="Ketuk no urut untuk salin Nomor">' + (idx + 1) + '</div>' +
                 '<div class="acc-cell cell-copy cell-user" data-action="copy-user" title="' + escapeHtml(item.user) + '">' +
@@ -1621,10 +1752,8 @@
                 '</div>' +
               '</div>' +
               '<div class="acc-subrow">' +
-                '<div class="link-box">' + movedBadge + linkHtml + '</div>' +
+                '<div class="link-box">' + movedBadge + alarmHtml + '</div>' +
                 '<div class="row-actions">' +
-                  '<button type="button" class="mini-btn sort-btn" data-action="move-up" title="Geser ke atas"' + (isFirst ? ' disabled' : '') + '>↑</button>' +
-                  '<button type="button" class="mini-btn sort-btn" data-action="move-down" title="Geser ke bawah"' + (isLast ? ' disabled' : '') + '>↓</button>' +
                   (item.link ? '<button type="button" class="mini-btn" data-action="copy-link">Salin</button>' : '') +
                   '<button type="button" class="mini-btn move-btn" data-action="move">Pindah</button>' +
                   '<button type="button" class="mini-btn" data-action="edit">Edit</button>' +
@@ -1673,65 +1802,170 @@
         render();
       });
 
-      function reorderAccount(id, direction) {
-        const q = searchQuery.trim().toLowerCase();
-        const visibleIds = accounts
-          .filter((item) => {
-            if (item.category !== activeCategory) return false;
-            if (activeCategory === "digunakan" && activeDateFilter !== "all") {
-              const dg = (item.dateGroup || "").trim();
-              if (activeDateFilter === "__none__" && dg !== "") return false;
-              if (activeDateFilter !== "__none__" && dg !== activeDateFilter) return false;
-            }
-            if (cekFilter === "none" && item.cek !== "") return false;
-            if (cekFilter !== "all" && cekFilter !== "none" && item.cek !== cekFilter) return false;
-            if (!q) return true;
-            return (
-              (item.user || "").toLowerCase().includes(q) ||
-              (item.nomor || "").toLowerCase().includes(q) ||
-              (item.ket || "").toLowerCase().includes(q) ||
-              (item.link || "").toLowerCase().includes(q) ||
-              (item.cek || "").toLowerCase().includes(q)
-            );
-          })
-          .map((a) => a.id);
+      // Long-Press & Drag Reorder (Touch & Mouse)
+      let dragTimer = null;
+      let draggingCard = null;
+      let draggingId = null;
+      let dragStartX = 0;
+      let dragStartY = 0;
+      let dragMoved = false;
 
-        const pos = visibleIds.indexOf(id);
-        const targetPos = pos + direction;
-        if (pos === -1 || targetPos < 0 || targetPos >= visibleIds.length) return;
-
-        const idxA = accounts.findIndex((a) => a.id === visibleIds[pos]);
-        const idxB = accounts.findIndex((a) => a.id === visibleIds[targetPos]);
-        if (idxA === -1 || idxB === -1) return;
-
+      function swapAccountIds(idA, idB) {
+        const idxA = accounts.findIndex((a) => a.id === idA);
+        const idxB = accounts.findIndex((a) => a.id === idB);
+        if (idxA === -1 || idxB === -1 || idxA === idxB) return false;
         const temp = accounts[idxA];
         accounts[idxA] = accounts[idxB];
         accounts[idxB] = temp;
+        return true;
+      }
 
-        lastMovedId = id;
-        lastMovedDir = direction < 0 ? "↑" : "↓";
-        render();
+      function refreshRowNumbers() {
+        const cards = listEl.querySelectorAll(".acc-card");
+        cards.forEach((c, i) => {
+          const noEl = c.querySelector(".cell-no");
+          if (noEl) noEl.textContent = String(i + 1);
+        });
+      }
 
-        const movedEl = listEl.querySelector('.acc-card[data-id="' + id.replace(/"/g, '\"') + '"]');
-        if (movedEl && movedEl.scrollIntoView) {
-          movedEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      function startLongPress(card, clientX, clientY) {
+        if (!card || card.getAttribute("data-deleted") === "1") return;
+        cancelLongPress();
+        dragStartX = clientX;
+        dragStartY = clientY;
+        dragMoved = false;
+        const id = card.getAttribute("data-id");
+
+        dragTimer = setTimeout(() => {
+          draggingCard = card;
+          draggingId = id;
+          card.classList.add("dragging-active");
+          suppressClickUntil = Date.now() + 600;
+          if (navigator.vibrate) {
+            try { navigator.vibrate(25); } catch (e) {}
+          }
+          showToast("Geser ke atas/bawah lalu lepas");
+        }, 350);
+      }
+
+      function cancelLongPress() {
+        if (dragTimer) {
+          clearTimeout(dragTimer);
+          dragTimer = null;
+        }
+      }
+
+      function handleDragMove(clientX, clientY, preventDefaultFn) {
+        if (!draggingCard) {
+          if (dragTimer && (Math.abs(clientY - dragStartY) > 10 || Math.abs(clientX - dragStartX) > 10)) {
+            cancelLongPress();
+          }
+          return;
         }
 
-        clearTimeout(movedTimer);
-        movedTimer = setTimeout(() => {
-          lastMovedId = null;
-          lastMovedDir = "";
-          const el = listEl.querySelector(".acc-card.moved-highlight");
-          if (el) el.classList.remove("moved-highlight");
-          const badge = listEl.querySelector(".moved-badge");
-          if (badge) badge.remove();
-        }, 1800);
+        if (preventDefaultFn) preventDefaultFn();
+        suppressClickUntil = Date.now() + 500;
 
-        pushToFirebase();
+        // Auto-scroll lembut saat mendekati tepi atas/bawah layar
+        if (clientY < 90) {
+          window.scrollBy(0, -10);
+        } else if (clientY > window.innerHeight - 90) {
+          window.scrollBy(0, 10);
+        }
+
+        const siblings = Array.from(listEl.querySelectorAll(".acc-card:not(.dragging-active)"));
+        for (let i = 0; i < siblings.length; i++) {
+          const sib = siblings[i];
+          const rect = sib.getBoundingClientRect();
+          const midY = rect.top + rect.height / 2;
+          const sibId = sib.getAttribute("data-id");
+          const cardRect = draggingCard.getBoundingClientRect();
+
+          if (clientY < midY && cardRect.top > rect.top) {
+            listEl.insertBefore(draggingCard, sib);
+            swapAccountIds(draggingId, sibId);
+            refreshRowNumbers();
+            dragMoved = true;
+            break;
+          } else if (clientY > midY && cardRect.top < rect.top) {
+            listEl.insertBefore(draggingCard, sib.nextSibling);
+            swapAccountIds(draggingId, sibId);
+            refreshRowNumbers();
+            dragMoved = true;
+            break;
+          }
+        }
       }
+
+      function finishDrag() {
+        cancelLongPress();
+        if (!draggingCard) return;
+
+        const finishedId = draggingId;
+        const wasMoved = dragMoved;
+        draggingCard.classList.remove("dragging-active");
+        draggingCard = null;
+        draggingId = null;
+        dragMoved = false;
+        suppressClickUntil = Date.now() + 450;
+
+        if (wasMoved && finishedId) {
+          lastMovedId = finishedId;
+          lastMovedDir = "⇅";
+          render();
+          pushToFirebase();
+          showToast("Urutan berhasil dipindahkan");
+          clearTimeout(movedTimer);
+          movedTimer = setTimeout(() => {
+            lastMovedId = null;
+            lastMovedDir = "";
+            const el = listEl.querySelector(".acc-card.moved-highlight");
+            if (el) el.classList.remove("moved-highlight");
+            const badge = listEl.querySelector(".moved-badge");
+            if (badge) badge.remove();
+          }, 1600);
+        }
+      }
+
+      listEl.addEventListener("touchstart", (e) => {
+        if (e.touches.length !== 1) return;
+        const card = e.target.closest(".acc-card");
+        if (!card) return;
+        startLongPress(card, e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+
+      listEl.addEventListener("touchmove", (e) => {
+        if (!e.touches.length) return;
+        handleDragMove(e.touches[0].clientX, e.touches[0].clientY, () => e.preventDefault());
+      }, { passive: false });
+
+      listEl.addEventListener("touchend", finishDrag);
+      listEl.addEventListener("touchcancel", finishDrag);
+
+      listEl.addEventListener("mousedown", (e) => {
+        if (e.button !== 0) return;
+        const card = e.target.closest(".acc-card");
+        if (!card) return;
+        startLongPress(card, e.clientX, e.clientY);
+      });
+
+      window.addEventListener("mousemove", (e) => {
+        if (dragTimer || draggingCard) {
+          handleDragMove(e.clientX, e.clientY, () => e.preventDefault());
+        }
+      });
+
+      window.addEventListener("mouseup", finishDrag);
+
+      let suppressClickUntil = 0;
 
       // Delegated row actions
       listEl.addEventListener("click", (e) => {
+        if (Date.now() < suppressClickUntil) {
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
         const target = e.target.closest("[data-action]");
         if (!target) return;
         const card = target.closest(".acc-card");
@@ -1765,21 +1999,27 @@
           showToast(restored.user + " dipulihkan ke " + (CAT_LABELS[restored.category] || "daftar"));
         } else if (action === "delete-permanent") {
           openDeleteModal(item, true);
-        } else if (action === "move-up") {
-          reorderAccount(id, -1);
-        } else if (action === "move-down") {
-          reorderAccount(id, 1);
         } else if (action === "cycle-cek") {
+          const wasRinging = isAlarmRinging(item);
           const nextIdx = (CEK_CYCLE.indexOf(item.cek) + 1) % CEK_CYCLE.length;
           item.cek = CEK_CYCLE[nextIdx];
-          render();
-          pushToFirebase();
-          showToast("Cek " + item.user + " → " + (item.cek || "Kosong"));
+          if (wasRinging && item.cek.includes("💲")) {
+            item.alarm = "";
+            render();
+            pushToFirebase();
+            showToast("Cek " + item.cek + " — Alarm " + item.user + " dimatikan");
+          } else {
+            render();
+            pushToFirebase();
+            showToast("Cek " + item.user + " → " + (item.cek || "Kosong"));
+          }
         } else if (action === "inc-used") {
           item.used = (Number(item.used) || 0) + 1;
           render();
           pushToFirebase();
           showToast(item.user + " digunakan: " + item.used + "x");
+        } else if (action === "set-alarm") {
+          openAlarmModal(item);
         } else if (action === "move") {
           openMoveModal(item);
         } else if (action === "edit") {
@@ -1801,6 +2041,7 @@
           fieldUsed.value = item.used;
           fieldCategory.value = item.category;
           fieldDate.value = item.dateGroup || "";
+          fieldAlarm.value = item.alarm || "";
           fieldLink.value = item.link;
         } else {
           formModalTitle.textContent = "Tambah Akun Baru";
@@ -1812,6 +2053,7 @@
           fieldUsed.value = 0;
           fieldCategory.value = activeCategory;
           fieldDate.value = (activeDateFilter !== "all" && activeDateFilter !== "__none__") ? activeDateFilter : getTodayLabel();
+          fieldAlarm.value = "";
           fieldLink.value = "";
         }
         formModal.classList.add("open");
@@ -1844,21 +2086,28 @@
           used: Math.max(0, parseInt(fieldUsed.value, 10) || 0),
           category: fieldCategory.value,
           dateGroup: dateVal,
+          alarm: fieldAlarm.value.trim(),
           link: fieldLink.value.trim()
         };
 
         if (fieldId.value) {
           const idx = accounts.findIndex((a) => a.id === fieldId.value);
           if (idx !== -1) {
-            const prevCat = accounts[idx].category;
-            const updated = Object.assign({}, accounts[idx], payload);
+            const prevItem = accounts[idx];
+            const prevCat = prevItem.category;
+            const updated = Object.assign({}, prevItem, payload);
+            let alarmTurnedOff = false;
+            if (isAlarmRinging(prevItem) && updated.cek.includes("💲") && isAlarmRinging(updated)) {
+              updated.alarm = "";
+              alarmTurnedOff = true;
+            }
             if (prevCat !== updated.category) {
               accounts.splice(idx, 1);
               accounts.push(updated);
             } else {
               accounts[idx] = updated;
             }
-            showToast("Akun " + userVal + " diperbarui");
+            showToast(alarmTurnedOff ? ("Akun " + userVal + " diperbarui (Alarm dimatikan)") : ("Akun " + userVal + " diperbarui"));
           }
         } else {
           accounts.unshift(Object.assign({ id: "a" + Date.now() }, payload));
@@ -2029,8 +2278,49 @@
         showToast("Kategori tanggal " + target + " dihapus (akun tetap aman)");
       });
 
+      // Quick Alarm modal handlers
+      function openAlarmModal(item) {
+        alarmId = item.id;
+        alarmAccountLabel.textContent = "Akun: " + item.user + (item.nomor ? " (" + item.nomor + ")" : "");
+        quickAlarmInput.value = item.alarm || getNowLocalInputValue();
+        alarmModal.classList.add("open");
+      }
+
+      function closeAlarmModal() {
+        alarmModal.classList.remove("open");
+        alarmId = null;
+      }
+
+      document.getElementById("btnCloseAlarm").addEventListener("click", closeAlarmModal);
+      document.getElementById("btnCancelAlarm").addEventListener("click", closeAlarmModal);
+      document.getElementById("btnClearAlarm").addEventListener("click", () => {
+        const item = accounts.find((a) => a.id === alarmId);
+        if (item) {
+          item.alarm = "";
+          showToast("Alarm " + item.user + " dimatikan");
+          closeAlarmModal();
+          render();
+          pushToFirebase();
+        }
+      });
+
+      alarmForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const item = accounts.find((a) => a.id === alarmId);
+        if (item) {
+          item.alarm = quickAlarmInput.value.trim();
+          showToast(item.alarm ? ("Alarm " + item.user + " diset: " + formatAlarmShort(item.alarm)) : ("Alarm " + item.user + " dimatikan"));
+          closeAlarmModal();
+          render();
+          pushToFirebase();
+        }
+      });
+
+      if (alarmCheckInterval) clearInterval(alarmCheckInterval);
+      alarmCheckInterval = setInterval(checkAlarms, 10000);
+
       // Close modals on backdrop tap
-      [formModal, firebaseModal, moveModal, deleteModal, dateModal].forEach((modal) => {
+      [formModal, firebaseModal, moveModal, deleteModal, dateModal, alarmModal].forEach((modal) => {
         modal.addEventListener("click", (e) => {
           if (e.target === modal) modal.classList.remove("open");
         });
