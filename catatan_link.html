@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
     <title>Catatan Link</title>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
 
@@ -10,9 +10,10 @@
     <script type="module" src="firebase-publik.js"></script>
 
     <style>
-        * { box-sizing: border-box; transition: all 0.3s ease; }
+        * { box-sizing: border-box; transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease; }
         html, body {
             height: 100%;
+            height: 100dvh;
             margin: 0;
             padding: 0;
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -26,6 +27,7 @@
             display: flex;
             width: 100%;
             height: 100%;
+            height: 100dvh;
             padding: 12px;
             flex-direction: column;
             align-items: center;
@@ -43,7 +45,7 @@
         }
         .overlay-full-link-header {
             background: #1a1535;
-            padding: 9px 12px;
+            padding: 10px 12px;
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -62,12 +64,19 @@
             padding: 0 10px 10px 10px;
             flex-shrink: 0;
         }
+        .footer-btn-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+            width: 100%;
+        }
 
         .notes-list-container {
             width: 100%;
             flex: 1;
             min-height: 0;
             overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
             background: #141026;
             border: 1px solid #3d3463;
             border-radius: 8px;
@@ -80,8 +89,8 @@
             border: 1px solid #00d2ff;
             color: #00d2ff;
             border-radius: 6px;
-            padding: 4px 9px;
-            font-size: 11px;
+            padding: 6px 11px;
+            font-size: 12px;
             font-weight: bold;
             cursor: pointer;
             white-space: nowrap;
@@ -91,43 +100,73 @@
         }
 
         .btn-admin-control {
-            margin-top: 8px;
-            padding: 8px 12px;
-            font-size: 12px;
+            flex: 1;
+            padding: 10px 12px;
+            font-size: 12.5px;
             font-weight: bold;
-            border-radius: 6px;
+            border-radius: 8px;
             border: 1px solid #3d3463;
             background: #1a1535;
             color: #d6c7ff;
             cursor: pointer;
-            width: 100%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            min-height: 40px;
+            white-space: nowrap;
+        }
+        .btn-admin-control:hover {
+            border-color: #ff007f;
+        }
+        .btn-impor-massal {
+            flex: 1;
+            padding: 10px 12px;
+            font-size: 12.5px;
+            font-weight: bold;
+            border-radius: 8px;
+            border: 1px solid #00d2ff;
+            background: rgba(0, 210, 255, 0.15);
+            color: #00d2ff;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            min-height: 40px;
+            white-space: nowrap;
+        }
+        .btn-impor-massal:hover {
+            background: rgba(0, 210, 255, 0.28);
+            color: #ffffff;
         }
         .btn-add-category {
             display: none;
             margin-top: 8px;
-            padding: 7px 12px;
-            font-size: 12px;
+            padding: 9px 12px;
+            font-size: 12.5px;
             font-weight: bold;
-            border-radius: 6px;
+            border-radius: 8px;
             border: 1px dashed #ff3b6b;
             background: rgba(255, 59, 107, 0.14);
             color: #ff8aa8;
             cursor: pointer;
             width: 100%;
+            min-height: 38px;
         }
         .btn-add-category:hover { background: rgba(255, 59, 107, 0.25); }
 
         .note-row {
             display: flex;
             align-items: center;
-            gap: 5px;
-            margin-bottom: 5px;
+            gap: 7px;
+            margin-bottom: 7px;
             background: #1a1535;
             border: 1px solid #3d3463;
-            border-radius: 8px;
-            padding: 4px 7px;
+            border-radius: 9px;
+            padding: 9px 10px;
+            min-height: 46px;
             cursor: pointer;
-            transition: all 0.2s ease;
             position: relative;
             overflow: hidden;
         }
@@ -136,9 +175,8 @@
             background: #251e4a;
             border-color: #00ffcc;
             box-shadow: 0 0 10px rgba(0, 255, 204, 0.25);
-            transform: translateY(-1px);
         }
-        .note-row:active { transform: scale(0.98); }
+        .note-row:active { transform: scale(0.99); }
         .note-row.hidden-by-cat { display: none !important; }
         .note-row.category-row {
             border: 1px solid #ff3b6b;
@@ -155,9 +193,12 @@
             border-color: #ff007f;
             flex-direction: column;
             align-items: stretch;
-            gap: 5px;
-            padding: 6px 7px;
+            gap: 10px;
+            padding: 11px 10px;
+            margin-bottom: 9px;
+            min-height: auto;
         }
+        .note-row.admin-mode:active { transform: none; }
         .note-row.admin-mode.category-row {
             background: #2d1124;
             border-color: #ff3b6b;
@@ -167,11 +208,11 @@
             background: rgba(0, 255, 204, 0.1);
             color: #00ffcc;
             border: 1px solid rgba(0, 255, 204, 0.3);
-            padding: 2px 4px;
+            padding: 3px 5px;
             border-radius: 5px;
-            font-size: 10px;
+            font-size: 11px;
             font-weight: 800;
-            min-width: 22px;
+            min-width: 24px;
             text-align: center;
             flex-shrink: 0;
             user-select: none;
@@ -186,11 +227,15 @@
             background: rgba(255, 0, 127, 0.15);
             color: #ff007f;
             border-color: rgba(255, 0, 127, 0.4);
+            align-self: flex-end;
+            margin-bottom: 8px;
         }
         .note-row.admin-mode.category-row .note-num-badge {
             background: rgba(255, 59, 107, 0.25);
             color: #ff8aa8;
             border-color: rgba(255, 59, 107, 0.6);
+            align-self: center;
+            margin-bottom: 0;
         }
 
         .note-display-wrapper {
@@ -206,9 +251,9 @@
             background: rgba(255, 153, 0, 0.15);
             color: #ff9900;
             border: 1px dashed rgba(255, 153, 0, 0.5);
-            padding: 4px 8px;
+            padding: 6px 9px;
             border-radius: 6px;
-            font-size: 13px;
+            font-size: 13.5px;
             font-weight: bold;
             width: 100%;
             text-align: center;
@@ -226,75 +271,124 @@
         .text-before-pipe { color: #ffffff; font-weight: 600; word-break: break-all; }
         .copy-hint-icon {
             color: #6e678a;
-            font-size: 13px;
-            opacity: 0.5;
-            transition: all 0.2s ease;
+            font-size: 14px;
+            opacity: 0.6;
             flex-shrink: 0;
-            margin-left: 6px;
+            margin-left: 8px;
         }
-        .note-row:hover .copy-hint-icon { color: #00ffcc; opacity: 1; transform: scale(1.1); }
+        .note-row:hover .copy-hint-icon { color: #00ffcc; opacity: 1; }
         .cat-toggle-icon {
             color: #ff5c85;
-            font-size: 13px;
-            width: 16px;
+            font-size: 14px;
+            width: 18px;
             text-align: center;
             flex-shrink: 0;
-            margin-left: 6px;
+            margin-left: 8px;
         }
 
-        .admin-top-line { display: flex; align-items: center; gap: 5px; width: 100%; }
-        .admin-bottom-actions { display: flex; justify-content: flex-end; align-items: center; gap: 5px; width: 100%; }
-        .admin-input-group { display: flex; flex: 1; min-width: 0; gap: 5px; align-items: center; }
-        .admin-input-group span { color: #ff007f; font-weight: bold; user-select: none; }
+        .admin-top-line { display: flex; align-items: center; gap: 7px; width: 100%; }
+        .admin-bottom-actions {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            padding-top: 2px;
+        }
+        .admin-input-group {
+            display: flex;
+            flex: 1;
+            min-width: 0;
+            gap: 7px;
+            align-items: flex-end;
+        }
+        .admin-field-col {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-width: 0;
+            gap: 4px;
+        }
+        .admin-field-label {
+            font-size: 10.5px;
+            font-weight: 700;
+            color: #7dd3fc;
+            letter-spacing: 0.3px;
+            user-select: none;
+            padding-left: 2px;
+        }
+        .admin-pipe-sep {
+            color: #ff007f;
+            font-weight: bold;
+            user-select: none;
+            padding-bottom: 10px;
+            flex-shrink: 0;
+        }
         .note-text-input-left {
             flex: 1;
             min-width: 0;
-            background: rgba(0, 0, 0, 0.3);
+            background: rgba(0, 0, 0, 0.35);
             border: 1px dashed #ff007f;
-            border-radius: 4px;
+            border-radius: 6px;
             outline: none;
             color: #fff;
-            font-size: 13px;
-            padding: 5px 8px;
+            font-size: 13.5px;
+            padding: 9px 10px;
+            min-height: 40px;
             font-family: inherit;
             width: 100%;
+        }
+        .note-text-input-left:focus {
+            border-style: solid;
+            border-color: #00d2ff;
+            background: rgba(0, 0, 0, 0.55);
         }
         .note-text-input-right {
             flex: 1;
             min-width: 0;
-            background: rgba(0, 0, 0, 0.3);
+            background: rgba(0, 0, 0, 0.35);
             border: 1px dashed #ff007f;
-            border-radius: 4px;
+            border-radius: 6px;
             outline: none;
-            color: #8e85b3;
-            font-style: italic;
-            font-size: 13px;
-            padding: 5px 8px;
+            color: #cbd5e1;
+            font-size: 13.5px;
+            padding: 9px 10px;
+            min-height: 40px;
             font-family: inherit;
             width: 100%;
+        }
+        .note-text-input-right:focus {
+            border-style: solid;
+            border-color: #00d2ff;
+            background: rgba(0, 0, 0, 0.55);
         }
         .note-text-input-cat {
             flex: 1;
             min-width: 0;
             background: rgba(255, 0, 127, 0.14);
             border: 1px dashed #ff3b6b;
-            border-radius: 4px;
+            border-radius: 6px;
             outline: none;
             color: #ffb3c6;
             font-weight: bold;
-            font-size: 13px;
-            padding: 5px 8px;
+            font-size: 14px;
+            padding: 9px 10px;
+            min-height: 40px;
             font-family: inherit;
             width: 100%;
         }
+        .note-text-input-cat:focus {
+            border-style: solid;
+            border-color: #00d2ff;
+        }
         .cat-admin-tag {
-            font-size: 9px;
+            font-size: 10px;
             font-weight: bold;
             color: #ff8aa8;
             background: rgba(255, 59, 107, 0.22);
             border: 1px solid rgba(255, 59, 107, 0.55);
-            border-radius: 4px;
-            padding: 2px 5px;
+            border-radius: 5px;
+            padding: 4px 6px;
             flex-shrink: 0;
             user-select: none;
         }
@@ -302,76 +396,134 @@
             background: #141026;
             border: 1px solid #3d3463;
             color: #d6c7ff;
-            border-radius: 5px;
-            font-size: 11px;
-            padding: 3px 8px;
+            border-radius: 7px;
+            font-size: 13px;
+            padding: 7px 12px;
+            min-width: 40px;
+            min-height: 36px;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
-            gap: 3px;
+            justify-content: center;
+            gap: 4px;
             outline: none;
         }
         .btn-note-action:hover:not(:disabled) { border-color: #00ffcc; color: #00ffcc; }
         .btn-note-action:disabled { opacity: 0.3; cursor: not-allowed; }
         .btn-note-action.add-btn { border-color: rgba(0, 255, 204, 0.45); color: #00ffcc; }
         .btn-note-action.add-btn:hover { background: rgba(0, 255, 204, 0.18); }
-        .btn-note-action.cat-active { border-color: #ff3b6b; color: #ff8aa8; background: rgba(255, 59, 107, 0.2); }
+        .btn-note-action.cat-active { border-color: #ff3b6b; color: #ff8aa8; background: rgba(255, 59, 107, 0.2); font-size: 12px; }
         .btn-note-action.del-btn { border-color: rgba(255, 74, 74, 0.45); color: #ff4a4a; }
         .btn-note-action.del-btn:hover { background: rgba(255, 74, 74, 0.2); border-color: #ff4a4a; color: #ff6b6b; }
 
-        /* Modal Dialog (Konfirmasi Reset) */
+        /* Modal Dialog (Konfirmasi Reset & Impor Massal) */
         .modal-overlay {
             display: none;
             position: fixed;
             inset: 0;
-            background: rgba(8, 6, 18, 0.8);
+            background: rgba(8, 6, 18, 0.84);
             z-index: 95;
             align-items: center;
             justify-content: center;
-            padding: 16px;
+            padding: 14px;
+            overflow-y: auto;
         }
         .modal-box {
             width: 100%;
-            max-width: 320px;
+            max-width: 340px;
             background: #16142b;
-            border: 1px solid #38bdf8;
+            border: 1px solid #00d2ff;
             border-radius: 12px;
             padding: 16px;
-            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.78);
             text-align: center;
         }
+        .modal-box-impor {
+            max-width: 560px;
+            text-align: left;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-height: 92dvh;
+            overflow-y: auto;
+        }
         .modal-title {
-            font-size: 14px;
+            font-size: 14.5px;
             font-weight: bold;
             color: #ffffff;
-            margin-bottom: 10px;
+            margin-bottom: 4px;
         }
         .modal-desc {
             font-size: 12.5px;
             color: #cbd5e1;
             margin-bottom: 14px;
         }
-        .modal-btns { display: flex; gap: 8px; }
-        .btn-modal-primary {
-            flex: 1;
-            padding: 9px 8px;
+        .impor-label {
+            display: block;
+            font-size: 11.5px;
+            font-weight: 700;
+            color: #7dd3fc;
+            margin-bottom: 4px;
+        }
+        .impor-select {
+            width: 100%;
+            padding: 10px 11px;
             border-radius: 8px;
             border: 1px solid #00d2ff;
-            background: rgba(0, 210, 255, 0.2);
+            background: #0f1021;
+            color: #ffffff;
+            font-size: 13px;
+            font-weight: 600;
+            outline: none;
+            font-family: inherit;
+        }
+        .impor-select option {
+            background: #16142b;
+            color: #ffffff;
+        }
+        .impor-textarea {
+            width: 100%;
+            min-height: 190px;
+            padding: 10px 11px;
+            border-radius: 8px;
+            border: 1px solid #3d3463;
+            background: #0f1021;
+            color: #f8fafc;
+            font-size: 13px;
+            line-height: 1.5;
+            font-family: monospace;
+            outline: none;
+            resize: vertical;
+        }
+        .impor-textarea:focus {
+            border-color: #00d2ff;
+        }
+        .impor-hint {
+            font-size: 11px;
+            color: #94a3b8;
+            line-height: 1.4;
+        }
+        .modal-btns { display: flex; gap: 10px; margin-top: 4px; }
+        .btn-modal-primary {
+            flex: 1;
+            padding: 11px 10px;
+            border-radius: 8px;
+            border: 1px solid #00d2ff;
+            background: rgba(0, 210, 255, 0.22);
             color: #00d2ff;
-            font-size: 12px;
+            font-size: 13px;
             font-weight: bold;
             cursor: pointer;
         }
-        .btn-modal-primary:hover { background: rgba(0, 210, 255, 0.34); }
+        .btn-modal-primary:hover { background: rgba(0, 210, 255, 0.36); color: #ffffff; }
         .btn-modal-cancel {
             flex: 1;
-            padding: 9px 8px;
+            padding: 11px 10px;
             border-radius: 8px;
             border: 1px solid #334155;
             background: #111326;
             color: #94a3b8;
-            font-size: 12px;
+            font-size: 13px;
             font-weight: bold;
             cursor: pointer;
         }
@@ -387,11 +539,14 @@
             padding: 10px 20px;
             border-radius: 20px;
             font-weight: bold;
-            font-size: 14px;
+            font-size: 13.5px;
             opacity: 0;
             z-index: 105;
             pointer-events: none;
             white-space: nowrap;
+            max-width: 92vw;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
         .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
     </style>
@@ -405,7 +560,7 @@
                     <div style="font-size: 13px; font-weight: bold; color: #ff007f; line-height: 1.2;">
                         <i class="fa-solid fa-link" id="adminLockIconLink"></i> CATATAN LINK
                     </div>
-                    <div id="syncStatusLink" style="font-size: 9px; color: #aaa; margin-top: 2px;">(Memuat...)</div>
+                    <div id="syncStatusLink" style="font-size: 9.5px; color: #aaa; margin-top: 2px;">(Memuat...)</div>
                 </div>
                 <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
                     <button type="button" class="btn-reset-link" onclick="resetUrutanCatatanLink()" title="Reset urutan ke posisi awal">
@@ -420,9 +575,36 @@
                 <button type="button" class="btn-add-category" id="btnAddCategoryLink" onclick="tambahKategoriCatatanLink()">
                     <i class="fa-solid fa-folder-plus"></i> + Tambah Kategori
                 </button>
-                <button type="button" class="btn-admin-control" id="btnAdminAuthLink" onclick="toggleAdminAccessLink()">
-                    <i class="fa-solid fa-pen-to-square"></i> Edit Catatan Link
-                </button>
+                <div class="footer-btn-row">
+                    <button type="button" class="btn-admin-control" id="btnAdminAuthLink" onclick="toggleAdminAccessLink()">
+                        <i class="fa-solid fa-pen-to-square"></i> Edit Catatan Link
+                    </button>
+                    <button type="button" class="btn-impor-massal" id="btnImporMassal" onclick="bukaModalImporMassal()">
+                        <i class="fa-solid fa-file-import"></i> Impor Massal
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Impor Massal -->
+    <div id="modalImporMassal" class="modal-overlay" onclick="if(event.target === this) tutupModalImporMassal()">
+        <div class="modal-box modal-box-impor">
+            <div class="modal-title"><i class="fa-solid fa-file-import" style="color: #00d2ff; margin-right: 6px;"></i>Impor Massal Link</div>
+            <div>
+                <label class="impor-label" for="selectKatImporMassal">Kategori Tujuan</label>
+                <select id="selectKatImporMassal" class="impor-select"></select>
+            </div>
+            <div>
+                <label class="impor-label" for="textareaImporMassal">Daftar Link (satu baris per data)</label>
+                <textarea id="textareaImporMassal" class="impor-textarea" rows="8" placeholder="https://id.shp.ee/fTscYAvX | LINK CO Rp 100 PO 2 mingguuuu&#10;https://id.shp.ee/79GZNNaA | DP JASTIP HANYA YANG ORDER"></textarea>
+            </div>
+            <div class="impor-hint">
+                Format: <b>link | keterangan</b> (baris tanpa <b>|</b> masuk ke Link / Data saja). Duplikat di kategori tujuan dilewati otomatis.
+            </div>
+            <div class="modal-btns">
+                <button type="button" class="btn-modal-primary" onclick="eksekusiImporMassal()"><i class="fa-solid fa-bolt"></i> Impor Sekarang</button>
+                <button type="button" class="btn-modal-cancel" onclick="tutupModalImporMassal()">Batal</button>
             </div>
         </div>
     </div>
@@ -461,6 +643,8 @@
         let isAdminLinkAuthenticated = false;
         let rawLinkLines = [];
         let originalLinkText = "";
+        let lastSavedLinkText = "";
+        let autoSaveTimer = null;
         let catatanLinkLoadedFromFirebase = false;
         let minimizedLinkCats = {};
         try {
@@ -475,7 +659,7 @@
             t.innerText = m;
             t.classList.add("show");
             clearTimeout(window._toastTimer);
-            window._toastTimer = setTimeout(() => { t.classList.remove("show"); }, 2000);
+            window._toastTimer = setTimeout(() => { t.classList.remove("show"); }, 2600);
         };
 
         window.eksekusiSalinTeks = function(teks) {
@@ -535,20 +719,67 @@
             return e.key === "Enter" || e.keyCode === 13 || e.which === 13;
         }
 
+        function getLinkPartFromLine(line) {
+            if (!line) return "";
+            const pipeIdx = line.indexOf("|");
+            if (pipeIdx !== -1) {
+                return line.slice(0, pipeIdx).trim();
+            }
+            return line.trim();
+        }
+
+        // === AUTO-SIMPAN OTOMATIS ===
+        function simpanOtomatisCatatanLink(overrideLines, forceSave = false, customToast = null) {
+            clearTimeout(autoSaveTimer);
+            const linesToSave = Array.isArray(overrideLines)
+                ? overrideLines
+                : (isAdminLinkAuthenticated ? packLinkInputsToArray() : rawLinkLines);
+            const combinedText = linesToSave.join("\n");
+
+            if (!forceSave && combinedText === lastSavedLinkText) {
+                if (customToast) window.showToast(customToast);
+                return;
+            }
+
+            rawLinkLines = [...linesToSave];
+            originalLinkText = combinedText;
+            lastSavedLinkText = combinedText;
+
+            setStorage("catatan_link_backup", combinedText);
+            setStorage("catatan_link_original_backup", combinedText);
+
+            if (window.simpanCatatanLinkKeFirebase) {
+                window.simpanCatatanLinkKeFirebase(combinedText);
+            }
+
+            if (customToast) {
+                setTimeout(() => window.showToast(customToast), 60);
+            }
+        }
+
+        function jadwalkanSimpanOtomatis() {
+            clearTimeout(autoSaveTimer);
+            autoSaveTimer = setTimeout(() => {
+                simpanOtomatisCatatanLink(null, false, null);
+            }, 700);
+        }
+
         // === CALLBACK DARI FIREBASE (firebase-publik.js) ===
         window.renderCatatanLinkDariFirebase = function(fullText, originalText) {
             catatanLinkLoadedFromFirebase = true;
             const cleanText = fullText || "";
             originalLinkText = (typeof originalText === "string") ? originalText : cleanText;
+            lastSavedLinkText = cleanText;
             setStorage("catatan_link_backup", cleanText);
             setStorage("catatan_link_original_backup", originalLinkText);
 
-            if (isAdminLinkAuthenticated) return;
             const statusLabel = document.getElementById("syncStatusLink");
             if (statusLabel) {
                 statusLabel.innerText = "(Realtime Aktif 🟢)";
                 statusLabel.style.color = "#00ffcc";
             }
+
+            if (isAdminLinkAuthenticated) return;
             renderLinkNotesList(cleanText);
         };
 
@@ -595,6 +826,7 @@
                 originalLinkText = rawLinkLines.join("\n");
             }
 
+            lastSavedLinkText = combinedText;
             setStorage("catatan_link_backup", combinedText);
             setStorage("catatan_link_original_backup", originalLinkText);
             renderLinkNotesList(combinedText);
@@ -626,6 +858,7 @@
 
         function konfirmasiResetUrutan() {
             tutupModalReset();
+            lastSavedLinkText = originalLinkText;
             setStorage("catatan_link_backup", originalLinkText);
             renderLinkNotesList(originalLinkText);
 
@@ -650,6 +883,7 @@
             newLines[index] = newLines[targetIndex];
             newLines[targetIndex] = temp;
             renderLinkNotesList(newLines.join("\n"));
+            simpanOtomatisCatatanLink(newLines);
         }
 
         function toggleJadikanKategoriLink(index) {
@@ -669,6 +903,7 @@
                 newLines[index] = "## " + title;
             }
             renderLinkNotesList(newLines.join("\n"));
+            simpanOtomatisCatatanLink(newLines);
         }
 
         function tambahKategoriCatatanLink() {
@@ -679,6 +914,7 @@
                 newLines.push("## Kategori Baru");
             }
             renderLinkNotesList(newLines.join("\n"));
+            simpanOtomatisCatatanLink(newLines);
             const lastIdx = newLines.length - 1;
             const targetInput = document.getElementById(`inp-link-cat-${lastIdx}`);
             if (targetInput) {
@@ -693,16 +929,18 @@
             let newLines = packLinkInputsToArray();
             newLines.splice(currentIndex, 1);
             renderLinkNotesList(newLines.join("\n"));
+            simpanOtomatisCatatanLink(newLines);
         }
 
         function insertNewRowAfterLink(currentIndex) {
             let newLines = packLinkInputsToArray();
             newLines.splice(currentIndex + 1, 0, "");
             renderLinkNotesList(newLines.join("\n"));
+            simpanOtomatisCatatanLink(newLines);
             const targetInput = document.getElementById(`inp-link-left-${currentIndex + 1}`);
             if (targetInput) {
                 targetInput.focus();
-                targetInput.scrollIntoView({ behavior: "smooth", block: "nearest" });
+                targetInput.scrollIntoView({ behavior: "smooth", block: "center" });
             }
         }
 
@@ -723,6 +961,8 @@
                         lineArray.push("");
                     } else if (l.startsWith("##") && r === "") {
                         lineArray.push(l);
+                    } else if (r === "") {
+                        lineArray.push(l);
                     } else {
                         lineArray.push(l + " | " + r);
                     }
@@ -731,6 +971,174 @@
                 }
             });
             return lineArray;
+        }
+
+        // === IMPOR MASSAL ===
+        function bukaModalImporMassal() {
+            const currentLines = isAdminLinkAuthenticated ? packLinkInputsToArray() : rawLinkLines;
+            const selectEl = document.getElementById("selectKatImporMassal");
+            const textareaEl = document.getElementById("textareaImporMassal");
+            const modalEl = document.getElementById("modalImporMassal");
+            if (!selectEl || !modalEl) return;
+
+            selectEl.innerHTML = "";
+            const daftarKat = [];
+            currentLines.forEach((line, idx) => {
+                if (isCategoryLine(line)) {
+                    daftarKat.push({ index: idx, title: getCategoryTitle(line) || "(Kategori Kosong)" });
+                }
+            });
+
+            daftarKat.forEach(kat => {
+                const opt = document.createElement("option");
+                opt.value = String(kat.index);
+                opt.textContent = `📁 ${kat.title}`;
+                selectEl.appendChild(opt);
+            });
+
+            const optBottom = document.createElement("option");
+            optBottom.value = "__BAWAH__";
+            optBottom.textContent = daftarKat.length === 0
+                ? "Paling Bawah (Belum Ada Kategori)"
+                : "Paling Bawah (Tanpa Kategori)";
+            selectEl.appendChild(optBottom);
+
+            if (daftarKat.length > 0) {
+                selectEl.value = String(daftarKat[0].index);
+            } else {
+                selectEl.value = "__BAWAH__";
+            }
+
+            if (textareaEl) textareaEl.value = "";
+            modalEl.style.display = "flex";
+            if (textareaEl) {
+                setTimeout(() => {
+                    textareaEl.focus();
+                    textareaEl.scrollIntoView({ behavior: "smooth", block: "center" });
+                }, 60);
+            }
+        }
+
+        function tutupModalImporMassal() {
+            const modalEl = document.getElementById("modalImporMassal");
+            if (modalEl) modalEl.style.display = "none";
+        }
+
+        function eksekusiImporMassal() {
+            const selectEl = document.getElementById("selectKatImporMassal");
+            const textareaEl = document.getElementById("textareaImporMassal");
+            if (!selectEl || !textareaEl) return;
+
+            const rawInput = textareaEl.value || "";
+            const inputLines = rawInput.split(/\r?\n/);
+
+            const parsedEntries = [];
+            inputLines.forEach(line => {
+                const trimmed = line.trim();
+                if (!trimmed) return;
+                const pipeIdx = trimmed.indexOf("|");
+                let linkPart = "";
+                let ketPart = "";
+                if (pipeIdx !== -1) {
+                    linkPart = trimmed.slice(0, pipeIdx).trim();
+                    ketPart = trimmed.slice(pipeIdx + 1).trim();
+                } else {
+                    linkPart = trimmed;
+                    ketPart = "";
+                }
+                if (!linkPart && !ketPart) return;
+                parsedEntries.push({ link: linkPart, ket: ketPart });
+            });
+
+            if (parsedEntries.length === 0) {
+                window.showToast("Tidak ada baris valid untuk diimpor!");
+                return;
+            }
+
+            let workingLines = isAdminLinkAuthenticated ? packLinkInputsToArray() : [...rawLinkLines];
+            const targetVal = selectEl.value;
+            let insertAt = workingLines.length;
+            const existingLinks = new Set();
+
+            if (targetVal !== "__BAWAH__") {
+                const catIdx = parseInt(targetVal, 10);
+                if (!isNaN(catIdx) && catIdx >= 0 && catIdx < workingLines.length && isCategoryLine(workingLines[catIdx])) {
+                    let groupEnd = workingLines.length - 1;
+                    for (let i = catIdx + 1; i < workingLines.length; i++) {
+                        if (isCategoryLine(workingLines[i])) {
+                            groupEnd = i - 1;
+                            break;
+                        }
+                    }
+
+                    let lastFilledIdx = catIdx;
+                    for (let i = catIdx + 1; i <= groupEnd; i++) {
+                        if (workingLines[i].trim() !== "") {
+                            lastFilledIdx = i;
+                            const existingLink = getLinkPartFromLine(workingLines[i]);
+                            if (existingLink) existingLinks.add(existingLink);
+                        }
+                    }
+                    insertAt = lastFilledIdx + 1;
+
+                    // Buka kategori jika sedang diminimize agar hasil impor langsung terlihat
+                    const catKey = getCatKey(getCategoryTitle(workingLines[catIdx]), catIdx);
+                    if (minimizedLinkCats[catKey]) {
+                        minimizedLinkCats[catKey] = false;
+                        setStorage("catatan_link_minimized", JSON.stringify(minimizedLinkCats));
+                    }
+                }
+            } else {
+                // Cek duplikat pada baris tanpa kategori / seluruh blok bawah
+                if (workingLines.length === 1 && workingLines[0].trim() === "") {
+                    workingLines = [];
+                    insertAt = 0;
+                } else {
+                    let startCheck = 0;
+                    for (let i = workingLines.length - 1; i >= 0; i--) {
+                        if (isCategoryLine(workingLines[i])) {
+                            startCheck = i + 1;
+                            break;
+                        }
+                    }
+                    for (let i = startCheck; i < workingLines.length; i++) {
+                        if (workingLines[i].trim() !== "") {
+                            const existingLink = getLinkPartFromLine(workingLines[i]);
+                            if (existingLink) existingLinks.add(existingLink);
+                        }
+                    }
+                    insertAt = workingLines.length;
+                }
+            }
+
+            const linesToInsert = [];
+            let addedCount = 0;
+            let dupCount = 0;
+
+            parsedEntries.forEach(entry => {
+                if (entry.link && existingLinks.has(entry.link)) {
+                    dupCount++;
+                    return;
+                }
+                if (entry.link) existingLinks.add(entry.link);
+                const formatted = entry.ket ? `${entry.link} | ${entry.ket}` : entry.link;
+                linesToInsert.push(formatted);
+                addedCount++;
+            });
+
+            if (linesToInsert.length > 0) {
+                workingLines.splice(insertAt, 0, ...linesToInsert);
+            }
+
+            const msg = `${addedCount} link masuk, ${dupCount} duplikat dilewati`;
+            tutupModalImporMassal();
+            renderLinkNotesList(workingLines.join("\n"));
+
+            if (addedCount > 0) {
+                simpanOtomatisCatatanLink(workingLines, true, msg);
+            } else {
+                window.showToast(msg);
+            }
         }
 
         function renderLinkNotesList(fullText) {
@@ -773,6 +1181,8 @@
                         inputCat.className = "note-text-input-cat";
                         inputCat.value = getCategoryTitle(text);
                         inputCat.placeholder = "Judul Kategori...";
+                        inputCat.oninput = jadwalkanSimpanOtomatis;
+                        inputCat.onblur = function() { simpanOtomatisCatatanLink(); };
                         inputCat.onkeydown = function(e) { if (isEnterEvent(e)) { e.preventDefault(); insertNewRowAfterLink(index); } };
                         topLine.appendChild(inputCat);
                     } else {
@@ -780,11 +1190,18 @@
                         group.className = "admin-input-group";
                         let leftText = text;
                         let rightText = "";
-                        if (text.includes("|")) {
-                            const parts = text.split("|");
-                            leftText = parts[0].trim();
-                            rightText = parts.slice(1).join("|").trim();
+                        const pipeIdx = text.indexOf("|");
+                        if (pipeIdx !== -1) {
+                            leftText = text.slice(0, pipeIdx).trim();
+                            rightText = text.slice(pipeIdx + 1).trim();
                         }
+
+                        const colLeft = document.createElement("div");
+                        colLeft.className = "admin-field-col";
+                        const labelLeft = document.createElement("label");
+                        labelLeft.className = "admin-field-label";
+                        labelLeft.setAttribute("for", `inp-link-left-${index}`);
+                        labelLeft.textContent = "Link / Data";
 
                         const inputLeft = document.createElement("input");
                         inputLeft.type = "text";
@@ -793,10 +1210,23 @@
                         inputLeft.className = "note-text-input-left";
                         inputLeft.value = leftText;
                         inputLeft.placeholder = "Link / Data...";
+                        inputLeft.oninput = jadwalkanSimpanOtomatis;
+                        inputLeft.onblur = function() { simpanOtomatisCatatanLink(); };
                         inputLeft.onkeydown = function(e) { if (isEnterEvent(e)) { e.preventDefault(); insertNewRowAfterLink(index); } };
 
+                        colLeft.appendChild(labelLeft);
+                        colLeft.appendChild(inputLeft);
+
                         const separator = document.createElement("span");
+                        separator.className = "admin-pipe-sep";
                         separator.innerText = "|";
+
+                        const colRight = document.createElement("div");
+                        colRight.className = "admin-field-col";
+                        const labelRight = document.createElement("label");
+                        labelRight.className = "admin-field-label";
+                        labelRight.setAttribute("for", `inp-link-right-${index}`);
+                        labelRight.textContent = "Keterangan";
 
                         const inputRight = document.createElement("input");
                         inputRight.type = "text";
@@ -805,11 +1235,16 @@
                         inputRight.className = "note-text-input-right";
                         inputRight.value = rightText;
                         inputRight.placeholder = "Keterangan...";
+                        inputRight.oninput = jadwalkanSimpanOtomatis;
+                        inputRight.onblur = function() { simpanOtomatisCatatanLink(); };
                         inputRight.onkeydown = function(e) { if (isEnterEvent(e)) { e.preventDefault(); insertNewRowAfterLink(index); } };
 
-                        group.appendChild(inputLeft);
+                        colRight.appendChild(labelRight);
+                        colRight.appendChild(inputRight);
+
+                        group.appendChild(colLeft);
                         group.appendChild(separator);
-                        group.appendChild(inputRight);
+                        group.appendChild(colRight);
                         topLine.appendChild(group);
                     }
 
@@ -839,12 +1274,20 @@
                     btnDown.disabled = (index === rawLinkLines.length - 1);
                     btnDown.onclick = function(e) { e.stopPropagation(); geserBarisCatatanLink(index, 1); };
 
-                    const btnCat = document.createElement("button");
-                    btnCat.type = "button";
-                    btnCat.className = isCat ? "btn-note-action cat-active" : "btn-note-action";
-                    btnCat.innerHTML = isCat ? '<i class="fa-solid fa-folder-minus"></i> Batal Kat' : '<i class="fa-solid fa-folder-plus"></i> Kat';
-                    btnCat.title = isCat ? "Ubah kembali jadi baris biasa" : "Jadikan header kategori (minimize)";
-                    btnCat.onclick = function(e) { e.stopPropagation(); toggleJadikanKategoriLink(index); };
+                    bottomActions.appendChild(btnAdd);
+                    bottomActions.appendChild(btnUp);
+                    bottomActions.appendChild(btnDown);
+
+                    // Tombol kategori hanya tampil pada baris kategori
+                    if (isCat) {
+                        const btnCat = document.createElement("button");
+                        btnCat.type = "button";
+                        btnCat.className = "btn-note-action cat-active";
+                        btnCat.innerHTML = '<i class="fa-solid fa-folder-minus"></i> Batal Kat';
+                        btnCat.title = "Ubah kembali jadi baris biasa";
+                        btnCat.onclick = function(e) { e.stopPropagation(); toggleJadikanKategoriLink(index); };
+                        bottomActions.appendChild(btnCat);
+                    }
 
                     const deleteBtn = document.createElement("button");
                     deleteBtn.type = "button";
@@ -853,10 +1296,6 @@
                     deleteBtn.title = "Hapus baris ini";
                     deleteBtn.onclick = function(e) { e.stopPropagation(); hapusBarisCatatanLink(index); };
 
-                    bottomActions.appendChild(btnAdd);
-                    bottomActions.appendChild(btnUp);
-                    bottomActions.appendChild(btnDown);
-                    bottomActions.appendChild(btnCat);
                     bottomActions.appendChild(deleteBtn);
 
                     rowDiv.appendChild(topLine);
@@ -902,10 +1341,10 @@
                         const displayWrapper = document.createElement("div");
                         displayWrapper.className = "note-display-wrapper";
 
-                        if (text.includes("|")) {
-                            const parts = text.split("|");
-                            const linkIsi = parts[0].trim();
-                            const keteranganIsi = parts.slice(1).join("|").trim();
+                        const pipeIdx = text.indexOf("|");
+                        if (pipeIdx !== -1) {
+                            const linkIsi = text.slice(0, pipeIdx).trim();
+                            const keteranganIsi = text.slice(pipeIdx + 1).trim();
 
                             const boxOuter = document.createElement("div");
                             boxOuter.style.width = "100%";
@@ -920,7 +1359,7 @@
                             linkIcon.style.marginRight = "6px";
 
                             pipeBox.appendChild(linkIcon);
-                            pipeBox.appendChild(document.createTextNode(keteranganIsi));
+                            pipeBox.appendChild(document.createTextNode(keteranganIsi || linkIsi));
                             boxOuter.appendChild(pipeBox);
                             displayWrapper.appendChild(boxOuter);
 
@@ -985,27 +1424,41 @@
                 if (btnAdmin) {
                     btnAdmin.innerHTML = '<i class="fa-solid fa-cloud-upload-alt"></i> Simpan Perubahan';
                     btnAdmin.style.background = "#ff007f";
+                    btnAdmin.style.color = "#ffffff";
+                    btnAdmin.style.borderColor = "#ff007f";
                 }
                 if (iconLock) iconLock.className = "fa-solid fa-pen-to-square";
                 window.showToast("Mode Edit Aktif! ✏️");
             } else {
-                const combinedText = packLinkInputsToArray().join("\n");
-                originalLinkText = combinedText;
-                setStorage("catatan_link_backup", combinedText);
-                setStorage("catatan_link_original_backup", combinedText);
-                if (window.simpanCatatanLinkKeFirebase) {
-                    window.simpanCatatanLinkKeFirebase(combinedText);
-                } else {
-                    window.showToast("Tersimpan di HP (Lokal)! 💾");
-                }
+                const updatedLines = packLinkInputsToArray();
+                simpanOtomatisCatatanLink(
+                    updatedLines,
+                    true,
+                    window.simpanCatatanLinkKeFirebase ? null : "Tersimpan di HP (Lokal)! 💾"
+                );
                 isAdminLinkAuthenticated = false;
                 if (btnAddCat) btnAddCat.style.display = "none";
                 if (btnAdmin) {
                     btnAdmin.innerHTML = '<i class="fa-solid fa-pen-to-square"></i> Edit Catatan Link';
                     btnAdmin.style.background = "#1a1535";
+                    btnAdmin.style.color = "#d6c7ff";
+                    btnAdmin.style.borderColor = "#3d3463";
                 }
                 if (iconLock) iconLock.className = "fa-solid fa-link";
-                renderLinkNotesList(combinedText);
+                renderLinkNotesList(updatedLines.join("\n"));
+            }
+        }
+
+        // === PENYESUAIAN SCROLL OTOMATIS SAAT KEYBOARD MUNCUL ===
+        function geserKeKolomAktif() {
+            const active = document.activeElement;
+            if (!active) return;
+            if (active.tagName === "INPUT" || active.tagName === "TEXTAREA") {
+                setTimeout(() => {
+                    try {
+                        active.scrollIntoView({ behavior: "smooth", block: "center" });
+                    } catch (e) {}
+                }, 120);
             }
         }
 
@@ -1014,7 +1467,23 @@
             const lokalAwal = getStorage("catatan_link_backup", "") || "";
             const lokalAsliAwal = getStorage("catatan_link_original_backup", null);
             originalLinkText = (lokalAsliAwal !== null) ? lokalAsliAwal : lokalAwal;
+            lastSavedLinkText = lokalAwal;
             renderLinkNotesList(lokalAwal);
+
+            // Auto-scroll mengikuti kolom yang sedang diisi saat fokus / keyboard muncul
+            const notesContainer = document.getElementById("notesLinkContainer");
+            if (notesContainer) {
+                notesContainer.addEventListener("focusin", geserKeKolomAktif);
+            }
+            if (window.visualViewport) {
+                window.visualViewport.addEventListener("resize", () => {
+                    const page = document.getElementById("wadahCatatanLink");
+                    if (page) {
+                        page.style.height = window.visualViewport.height + "px";
+                    }
+                    geserKeKolomAktif();
+                });
+            }
 
             // Fallback ke Mode Lokal jika firebase-publik.js belum tersedia/terhubung
             setTimeout(() => {
